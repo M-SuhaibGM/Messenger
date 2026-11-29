@@ -1,75 +1,323 @@
-import Avataar from "@/components/ui/Avataar";
-import { FullMessageType } from "@/types/index"
-import clsx from "clsx";
-import { formatDate } from "@/lib/dates";
-import useT from "@/hooks/useT";
-import { useAuth } from "@/context/AuthContext";
+"use client"
+import { useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import clsx from "clsx";
+import toast from "react-hot-toast";
+import { Ban, ChevronDown, Copy, Pencil, Reply, SmilePlus, Trash2 } from "lucide-react";
+import Avataar from "@/components/ui/Avataar";
+import { ChatBubble } from "@/components/ui/chat-bubble";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { FullMessageType } from "@/types/index"
+import { formatDate } from "@/lib/dates";
+import { isTemp, REACTION_EMOJIS, snippet } from "@/lib/chat";
+import { deleteMessage, reactToMessage } from "@/lib/socket";
+import useT from "@/hooks/useT";
+import useComposer from "@/hooks/useComposer";
+import { useAuth } from "@/context/AuthContext";
 
 interface Props {
     isLast?: boolean;
     data: FullMessageType;
+    /** Briefly highlighted after the user jumped here from a reply. */
+    flash?: boolean;
+    /** Scroll to (and highlight) another message of this chat. */
+    onJump: (messageId: string) => void;
 }
 
-const MessageBox = ({ isLast, data }: Props) => {
+const LONG_PRESS_MS = 450
+const SWIPE_TRIGGER = 56
+const SWIPE_MAX = 72
+
+const hoverButton =
+    "flex h-7 w-7 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600"
+
+const MessageBox = ({ isLast, data, flash, onJump }: Props) => {
     const { user } = useAuth();
     const t = useT();
+    const setTarget = useComposer((s) => s.setTarget);
+
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [emojiOpen, setEmojiOpen] = useState(false);
+    const [confirmDelete, setConfirmDelete] = useState(false);
+    const [dx, setDx] = useState(0);
+    const touch = useRef<{ x: number; y: number; timer?: ReturnType<typeof setTimeout>; swiping: boolean } | null>(null);
+    const dxRef = useRef(0);
+
     const isOwn = data?.senderId === user?.id;
+    const deleted = !!data.deletedAt;
+    const canAct = !isTemp(data) && !deleted;
+    const canEdit = canAct && isOwn && !!data.body;
     const seenList = (data?.seen || []).filter((u) => u.id !== data?.senderId).map((u) => u.name).join(', ');
-    const container = clsx(
-        "flex gap-3 p-4",
-        isOwn && "justify-end",
-        data.id.startsWith("temp-") && "opacity-60",
+
+    const myReaction = data.reactions?.find((r) => r.userId === user?.id)?.emoji;
+    const grouped = useMemo(() => {
+        const counts = new Map<string, number>();
+        data.reactions?.forEach((r) => counts.set(r.emoji, (counts.get(r.emoji) ?? 0) + 1));
+        return Array.from(counts.entries());
+    }, [data.reactions]);
+
+    const reply = () => setTarget(data.conversationId, { mode: 'reply', message: data });
+    const edit = () => setTarget(data.conversationId, { mode: 'edit', message: data });
+    const react = (emoji: string) => {
+        setMenuOpen(false);
+        setEmojiOpen(false);
+        reactToMessage(data.id, emoji).catch((error: Error) => toast.error(error.message || t('chat.reactionFailed')));
+    };
+    const copy = () => {
+        if (!data.body) return;
+        navigator.clipboard?.writeText(data.body).then(() => toast.success(t('chat.copied')), () => toast.error(t('chat.actionFailed')));
+    };
+    const remove = () => {
+        setConfirmDelete(false);
+        deleteMessage(data.id).catch((error: Error) => toast.error(error.message || t('chat.actionFailed')));
+    };
+
+    // ---- touch: long-press opens the menu, swipe towards the end of the line replies (like WhatsApp) ----
+    const direction = () => (document.documentElement.dir === 'rtl' ? -1 : 1);
+    const moveTo = (value: number) => {
+        dxRef.current = value;
+        setDx(value);
+    };
+    const onTouchStart = (e: React.TouchEvent) => {
+        if (!canAct) return;
+        const p = e.touches[0];
+        const timer = setTimeout(() => {
+            touch.current = null;
+            navigator.vibrate?.(10);
+            setMenuOpen(true);
+        }, LONG_PRESS_MS);
+        touch.current = { x: p.clientX, y: p.clientY, timer, swiping: false };
+    };
+    const onTouchMove = (e: React.TouchEvent) => {
+        const s = touch.current;
+        if (!s) return;
+        const p = e.touches[0];
+        const mx = p.clientX - s.x;
+        const my = p.clientY - s.y;
+        if (!s.swiping) {
+            if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; // still a press
+            clearTimeout(s.timer);
+            if (Math.abs(my) >= Math.abs(mx)) { touch.current = null; return; } // the user is scrolling
+            s.swiping = true;
+        }
+        moveTo(Math.max(0, Math.min(SWIPE_MAX, mx * direction())));
+    };
+    const onTouchEnd = () => {
+        const s = touch.current;
+        if (s) clearTimeout(s.timer);
+        if (s?.swiping && dxRef.current >= SWIPE_TRIGGER) reply();
+        touch.current = null;
+        moveTo(0);
+    };
+
+    const emojiRow = (
+        <div className="flex items-center gap-0.5">
+            {REACTION_EMOJIS.map((emoji) => (
+                <button
+                    key={emoji}
+                    type="button"
+                    onClick={() => react(emoji)}
+                    aria-label={emoji}
+                    aria-pressed={myReaction === emoji}
+                    className={clsx(
+                        "flex h-9 w-9 items-center justify-center rounded-full text-xl transition hover:scale-110 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        myReaction === emoji && "bg-sky-100",
+                    )}
+                >
+                    {emoji}
+                </button>
+            ))}
+        </div>
     );
 
-    const avatar = clsx(
-        isOwn && "order-2",
-    )
-
-    const body = clsx(
-        "flex flex-col gap-2",
-        isOwn && "items-end",
-    )
-    const message = clsx(
-        "text-sm w-fit overflow-hidden",
-        isOwn ? "bg-sky-500 text-white" : "bg-gray-100",
-        data.image ? "rounded-md p-0" : "rounded-full py-2 px-3",
+    // Reply arrow + emoji picker beside the bubble. Shown on hover (mouse); phones use long-press / swipe instead.
+    const sideActions = canAct && (
+        <div className={clsx("flex shrink-0 items-center gap-0.5 self-center opacity-0 transition focus-within:opacity-100 group-hover/msg:opacity-100 [@media(hover:none)]:hidden", (emojiOpen || menuOpen) && "opacity-100")}>
+            <button type="button" onClick={reply} aria-label={t('chat.reply')} title={t('chat.reply')} className={hoverButton}>
+                <Reply className="h-4 w-4 rtl-flip" />
+            </button>
+            <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
+                <PopoverTrigger asChild>
+                    <button type="button" aria-label={t('chat.addReaction')} title={t('chat.react')} className={hoverButton}>
+                        <SmilePlus className="h-4 w-4" />
+                    </button>
+                </PopoverTrigger>
+                <PopoverContent align={isOwn ? 'end' : 'start'}>{emojiRow}</PopoverContent>
+            </Popover>
+        </div>
     );
+
     return (
-<>
-
-        <div className={container}>
-            <div className={avatar}>
-                <Avataar user={data.sender} />
+        <div id={`msg-${data.id}`} className={clsx("group/msg relative overflow-hidden", flash && "animate-msg-flash")}>
+            {/* Revealed while swiping a message sideways. */}
+            <div
+                aria-hidden
+                className="pointer-events-none absolute start-4 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-gray-200 text-gray-600"
+                style={{ opacity: Math.min(1, dx / SWIPE_TRIGGER) }}
+            >
+                <Reply className="h-4 w-4 rtl-flip" />
             </div>
-            <div className={body}>
-                <div className="flex items-center gap-1">
-                    <div className="text-sm text-gray-500">
-                        {data.sender?.name}
-                    </div>
-                    <div className="text-xs text-gray-400">
-                        {formatDate(data.createdAt, 'p')}
-                    </div>
+
+            <div
+                className={clsx("flex gap-3 p-4", isOwn && "justify-end", isTemp(data) && "opacity-60", !dx && "transition-transform")}
+                style={dx ? { transform: `translateX(${dx * direction()}px)` } : undefined}
+            >
+                <div className={clsx(isOwn && "order-2")}>
+                    <Avataar user={data.sender} />
                 </div>
-                <div className={message}>
-                    {data.image ? (
-                        <Image
-                            alt={t('chat.imageAlt')}
-                            height={200}
-                            width={200}
-                            src={data.image}
-                            className="object-cover cursor-pointer hover:scale-110 transition translate"
-                        />
-                    ) : (
-                        <div> {data.body}</div>
+                <div className={clsx("flex min-w-0 max-w-[80%] flex-col gap-1.5 sm:max-w-[70%]", isOwn && "items-end")}>
+                    <div className="flex items-center gap-1">
+                        <div className="text-sm text-gray-500">
+                            {data.sender?.name}
+                        </div>
+                        <div className="text-xs text-gray-400">
+                            {formatDate(data.createdAt, 'p')}
+                        </div>
+                    </div>
+
+                    <div className={clsx("flex max-w-full items-start gap-1", isOwn && "justify-end")}>
+                        {isOwn && sideActions}
+                        <div
+                            className="min-w-0 touch-pan-y [-webkit-touch-callout:none]"
+                            onTouchStart={onTouchStart}
+                            onTouchMove={onTouchMove}
+                            onTouchEnd={onTouchEnd}
+                            onTouchCancel={onTouchEnd}
+                            onContextMenu={(e) => {
+                                if (!canAct) return;
+                                e.preventDefault(); // right-click on a computer / long-press on Android
+                                setMenuOpen(true);
+                            }}
+                        >
+                            <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+                                <ChatBubble
+                                    variant={isOwn ? 'sent' : 'received'}
+                                    media={!!data.image && !deleted}
+                                    className={clsx("group/bubble", deleted && "opacity-70")}
+                                >
+                                    {data.replyTo && (
+                                        <button
+                                            type="button"
+                                            onClick={() => onJump(data.replyTo!.id)}
+                                            className={clsx(
+                                                "mb-1 block w-full min-w-[8rem] rounded-lg border-s-4 px-2 py-1 text-start text-xs",
+                                                isOwn ? "border-white/70 bg-black/15" : "border-sky-600 bg-black/5",
+                                            )}
+                                        >
+                                            <span className={clsx("block truncate font-semibold", isOwn ? "text-white" : "text-sky-700")}>
+                                                {data.replyTo.senderId === user?.id ? t('chat.you') : (data.replyTo.sender?.name ?? '')}
+                                            </span>
+                                            <span className="line-clamp-2 break-words opacity-80">{snippet(data.replyTo, t)}</span>
+                                        </button>
+                                    )}
+
+                                    {deleted ? (
+                                        <span className="flex items-center gap-1.5 italic">
+                                            <Ban className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                                            {t('chat.deleted')}
+                                        </span>
+                                    ) : data.image ? (
+                                        <Image
+                                            alt={t('chat.imageAlt')}
+                                            height={200}
+                                            width={200}
+                                            src={data.image}
+                                            className="rounded-xl object-cover"
+                                        />
+                                    ) : (
+                                        <span className="whitespace-pre-wrap break-words">
+                                            {data.body}
+                                            {data.editedAt && <span className="ms-2 select-none text-[10px] opacity-70">{t('chat.edited')}</span>}
+                                        </span>
+                                    )}
+
+                                    {canAct && (
+                                        <DropdownMenuTrigger asChild>
+                                            <button
+                                                type="button"
+                                                aria-label={t('chat.messageOptions')}
+                                                className={clsx(
+                                                    "absolute end-1 top-1 flex h-6 w-6 items-center justify-center rounded-full opacity-0 shadow-sm transition focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover/bubble:opacity-100 data-[state=open]:opacity-100",
+                                                    isOwn ? "bg-sky-700 text-white" : "bg-gray-200 text-gray-700",
+                                                )}
+                                            >
+                                                <ChevronDown className="h-4 w-4" />
+                                            </button>
+                                        </DropdownMenuTrigger>
+                                    )}
+                                </ChatBubble>
+
+                                <DropdownMenuContent align={isOwn ? 'end' : 'start'} className="w-56">
+                                    <div className="px-1 pb-1 pt-0.5">{emojiRow}</div>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem onSelect={reply}><Reply className="rtl-flip" />{t('chat.reply')}</DropdownMenuItem>
+                                    {data.body && <DropdownMenuItem onSelect={copy}><Copy />{t('chat.copy')}</DropdownMenuItem>}
+                                    {canEdit && <DropdownMenuItem onSelect={edit}><Pencil />{t('chat.edit')}</DropdownMenuItem>}
+                                    {canAct && isOwn && (
+                                        <DropdownMenuItem onSelect={() => setConfirmDelete(true)} className="text-red-600 focus:text-red-600">
+                                            <Trash2 />{t('chat.delete')}
+                                        </DropdownMenuItem>
+                                    )}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
+                        {!isOwn && sideActions}
+                    </div>
+
+                    {grouped.length > 0 && (
+                        <div className={clsx("-mt-2 flex flex-wrap gap-1", isOwn && "justify-end")}>
+                            {grouped.map(([emoji, count]) => (
+                                <button
+                                    key={emoji}
+                                    type="button"
+                                    onClick={() => react(emoji)}
+                                    disabled={isTemp(data)}
+                                    aria-pressed={myReaction === emoji}
+                                    aria-label={`${emoji} ${count}`}
+                                    className={clsx(
+                                        "flex items-center gap-1 rounded-full border bg-white px-1.5 py-0.5 text-xs shadow-sm transition hover:bg-gray-100",
+                                        myReaction === emoji && "border-sky-600 bg-sky-50",
+                                    )}
+                                >
+                                    <span>{emoji}</span>
+                                    {count > 1 && <span className="text-gray-600">{count}</span>}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+
+                    {isLast && isOwn && seenList.length > 0 && (
+                        <div className="text-xs font-light text-gray-500">
+                            {t("chat.seenBy", { names: seenList })}
+                        </div>
                     )}
                 </div>
-                {isLast&& isOwn && seenList.length>0&&(<div className="text-xs font-light text-gray-500">
-                    {t("chat.seenBy", { names: seenList })}
-                    </div>)}
             </div>
+
+            <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>{t('chat.deleteMessageTitle')}</AlertDialogTitle>
+                        <AlertDialogDescription>{t('chat.deleteMessageDesc')}</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>{t('chat.cancel')}</AlertDialogCancel>
+                        <AlertDialogAction onClick={remove} className="bg-red-500 text-white hover:bg-red-600">{t('chat.delete')}</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
-        </>
     )
 }
 

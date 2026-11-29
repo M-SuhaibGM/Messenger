@@ -45,6 +45,9 @@ const ConversationBox = ({ data, selected }: Props) => {
     }, [me?.id, lastMessage])
 
     const lastMessageText = useMemo(() => {
+        if (lastMessage?.deletedAt) {
+            return t('chat.deletedShort')
+        }
         if (lastMessage?.image) {
             return t('conv.sentImage')
         }

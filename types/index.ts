@@ -58,11 +58,34 @@ export interface InviteLists {
     sent: Invite[]
 }
 
+/** One person's emoji reaction on a message (each person has at most one per message). */
+export interface Reaction {
+    userId: string
+    emoji: string
+}
+
+/** The part of a quoted message that is needed to draw the reply preview. */
+export interface ReplyPreview {
+    id: string
+    body: string | null
+    image: string | null
+    deletedAt: string | null
+    senderId: string
+    sender: { id: string; name: string | null }
+}
+
 export interface Message {
     id: string
     createdAt: string
     body: string | null
     image: string | null
+    /** Set when the text was edited. */
+    editedAt: string | null
+    /** Set when the sender deleted it for everyone (body and image are empty then). */
+    deletedAt: string | null
+    reactions: Reaction[]
+    replyToId: string | null
+    replyTo?: ReplyPreview | null
     seenIds: string[]
     conversationId: string
     senderId: string

@@ -18,7 +18,10 @@ const MessageInput = ({ placeholder, id, type, required, register }: Props) => {
                 required
                 placeholder={placeholder}
                 type={type}
-                autoComplete={id}
+                // Off: the browser would otherwise suggest old messages. enterKeyHint puts "Send" on phone keyboards;
+                // 16px text stops iOS from zooming the page when the field is focused.
+                autoComplete="off"
+                enterKeyHint="send"
                 {...register(id, { required })}
                 className="
                 text-black
@@ -28,6 +31,8 @@ const MessageInput = ({ placeholder, id, type, required, register }: Props) => {
                 bg-neutral-100
                 w-full
                 rounded-full
+                text-base
+                sm:text-sm
                 focus:outline-none
                 "
             />

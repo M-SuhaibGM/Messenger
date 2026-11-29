@@ -46,14 +46,30 @@ export function disconnectSocket() {
 
 type Ack<T> = { ok: true; message?: T } | { ok: false; error: string }
 
-/** Send a chat message over the socket; resolves with the saved message (acknowledged by the server). */
-export async function sendMessage(input: { conversationId: string; body?: string; image?: string }) {
+/** Emit an event and wait for the server's acknowledgement. */
+async function emitAck<T>(event: string, payload: unknown): Promise<T> {
     const s = socket
     if (!s?.connected) throw new Error('Not connected. Reconnecting…')
-    const res = (await s.timeout(15_000).emitWithAck('message:send', input)) as Ack<FullMessageType>
+    const res = (await s.timeout(15_000).emitWithAck(event, payload)) as Ack<T>
     if (!res.ok) throw new Error(res.error)
-    return res.message as FullMessageType
+    return res.message as T
 }
+
+/** Send a chat message over the socket; resolves with the saved message (acknowledged by the server). */
+export const sendMessage = (input: { conversationId: string; body?: string; image?: string; replyToId?: string }) =>
+    emitAck<FullMessageType>('message:send', input)
+
+/** Set / change my reaction on a message. `null` removes it; sending the emoji I already have removes it too. */
+export const reactToMessage = (messageId: string, emoji: string | null) =>
+    emitAck<FullMessageType>('message:react', { messageId, emoji })
+
+/** Change the text of one of my messages. */
+export const editMessage = (messageId: string, body: string) =>
+    emitAck<FullMessageType>('message:edit', { messageId, body })
+
+/** Delete one of my messages for everyone. */
+export const deleteMessage = (messageId: string) =>
+    emitAck<FullMessageType>('message:delete', { messageId })
 
 /** Mark the newest message of a conversation as seen (fire and forget). */
 export function markSeen(conversationId: string) {

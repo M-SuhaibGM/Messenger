@@ -5,7 +5,7 @@ import useT from "@/hooks/useT"
 import { Fragment, useMemo } from "react"
 import { Dialog, Transition } from "@headlessui/react"
 import { IoClose, IoTrash } from 'react-icons/io5'
-import Avaatar from "@/components/ui/Avataar"
+import { Avatar, AvatarImage } from "@/components/ui/avatar"
 import {
     AlertDialog,
     AlertDialogCancel,
@@ -122,7 +122,11 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
                                             <div className="relative mt-6 flex-1 px-4 sm:px-6">
                                                 <div className="flex flex-col items-center">
                                                     <div className="mb-2">
-                                                        {data.isGroup ? (<AvatarGroup users={data.users} />) : (<Avaatar user={otherUser} />)}
+                                                        {data.isGroup ? (<AvatarGroup users={data.users} />) : (
+                                                            <Avatar className="h-28 w-28">
+                                                                <AvatarImage src={otherUser.image ?? "/user.png"} alt={t("drawer.photo")} className="object-cover" />
+                                                            </Avatar>
+                                                        )}
                                                     </div>
                                                     <div>{title}</div>
                                                     <div className="text-sm text-gray-500">
@@ -173,9 +177,48 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
                                                             <>
                                                                 <div className="sm:grid sm:grid-cols-3 sm:gap-4">
                                                                     <dt className="text-sm font-medium text-gray-500">
+                                                                        {t("drawer.status")}
+                                                                    </dt>
+                                                                    <dd className="mt-1 flex items-center gap-2 text-sm text-gray-900 sm:col-span-2">
+                                                                        <span className={isActive ? "h-2 w-2 rounded-full bg-green-500" : "h-2 w-2 rounded-full bg-gray-400"} aria-hidden />
+                                                                        {statusText}
+                                                                    </dd>
+                                                                </div>
+                                                                {otherUser.username && (
+                                                                    <div className="sm:grid sm:grid-cols-3 sm:gap-4">
+                                                                        <dt className="text-sm font-medium text-gray-500">
+                                                                            {t("drawer.username")}
+                                                                        </dt>
+                                                                        <dd className="mt-1 text-sm text-gray-900 sm:col-span-2">
+                                                                            @{otherUser.username}
+                                                                        </dd>
+                                                                    </div>
+                                                                )}
+                                                                {otherUser.role && (
+                                                                    <div className="sm:grid sm:grid-cols-3 sm:gap-4">
+                                                                        <dt className="text-sm font-medium text-gray-500">
+                                                                            {t("drawer.role")}
+                                                                        </dt>
+                                                                        <dd className="mt-1 text-sm text-gray-900 sm:col-span-2">
+                                                                            {otherUser.role}
+                                                                        </dd>
+                                                                    </div>
+                                                                )}
+                                                                {otherUser.bio && (
+                                                                    <div className="sm:grid sm:grid-cols-3 sm:gap-4">
+                                                                        <dt className="text-sm font-medium text-gray-500">
+                                                                            {t("drawer.about")}
+                                                                        </dt>
+                                                                        <dd className="mt-1 break-words text-sm text-gray-900 sm:col-span-2">
+                                                                            {otherUser.bio}
+                                                                        </dd>
+                                                                    </div>
+                                                                )}
+                                                                <div className="sm:grid sm:grid-cols-3 sm:gap-4">
+                                                                    <dt className="text-sm font-medium text-gray-500">
                                                                         {t("drawer.email")}
                                                                     </dt>
-                                                                    <dd className="mt-1 text-sm text-gray-900 sm:col-span-2">
+                                                                    <dd className="mt-1 break-all text-sm text-gray-900 sm:col-span-2">
                                                                         {otherUser.email}
                                                                     </dd>
                                                                 </div>

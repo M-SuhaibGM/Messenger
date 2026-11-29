@@ -108,6 +108,16 @@ body,
   .animate-auth-in { animation: none; }
 }
 
+/* ---------- Chat: highlight shown on a message after jumping to it from a reply ---------- */
+@keyframes msg-flash {
+  0%, 60% { background-color: rgb(var(--accent-500, 14 165 233) / 0.22); }
+  100% { background-color: transparent; }
+}
+.animate-msg-flash { animation: msg-flash 1.8s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-msg-flash { animation: none; background-color: rgb(var(--accent-500, 14 165 233) / 0.15); }
+}
+
 /* ---------- Blue page loader (components/ui/LoadingModel.tsx) ---------- */
 @keyframes loader-dot {
   0%, 80%, 100% { transform: translateY(0); opacity: 0.55; }

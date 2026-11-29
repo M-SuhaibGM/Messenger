@@ -28,6 +28,7 @@ const Body = ({ initialMessages, initialHasMore }: Props) => {
   const [messages, setmessages] = useState(initialMessages);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loadingOlder, setLoadingOlder] = useState(false);
+  const [flashId, setFlashId] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const skipScrollRef = useRef(false);
   const { conversationId } = useConversation();
@@ -70,7 +71,14 @@ const Body = ({ initialMessages, initialHasMore }: Props) => {
 
     const updatemessageHandler = (message: FullMessageType) => {
       if (message.conversationId !== conversationId) return;
-      setmessages((current) => current.map((m) => (m.id === message.id ? message : m)))
+      setmessages((current) => current.map((m) => {
+        if (m.id === message.id) return message;
+        // Replies quote the original: keep their preview in sync when it is edited or deleted.
+        if (m.replyToId === message.id && m.replyTo) {
+          return { ...m, replyTo: { ...m.replyTo, body: message.body, image: message.image, deletedAt: message.deletedAt } };
+        }
+        return m;
+      }))
     }
 
     // After a dropped connection we may have missed events: reload the latest page and merge.
@@ -107,6 +115,40 @@ const Body = ({ initialMessages, initialHasMore }: Props) => {
     }
   }
 
+  /** Scroll to a message and highlight it. Older pages are loaded first if it is not on screen yet. */
+  const jumpTo = async (id: string) => {
+    const show = () => {
+      const el = document.getElementById(`msg-${id}`);
+      if (!el) return false;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setFlashId(id);
+      setTimeout(() => setFlashId((current) => (current === id ? null : current)), 1800);
+      return true;
+    };
+    if (show()) return;
+
+    try {
+      let oldest = messages[0]?.createdAt;
+      let more = hasMore;
+      let found = false;
+      for (let i = 0; i < 10 && more && oldest && !found; i++) {
+        const res = await conversationsApi.messages(conversationId, { before: oldest });
+        if (!res.messages.length) break;
+        skipScrollRef.current = true;
+        setmessages((current) => mergeById(res.messages, current));
+        setHasMore(res.hasMore);
+        found = res.messages.some((m) => m.id === id);
+        more = res.hasMore;
+        oldest = res.messages[0].createdAt;
+      }
+      // Let React draw the older messages before looking for the element.
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      if (!show()) toast.error(t('chat.originalGone'));
+    } catch (error) {
+      toast.error(getErrorMessage(error, t('chat.loadOlderFailed')));
+    }
+  }
+
   return (
     <div className="flex-1 overflow-y-auto">
       {hasMore && (
@@ -121,7 +163,7 @@ const Body = ({ initialMessages, initialHasMore }: Props) => {
         </div>
       )}
       {allMessages.map((message, i) => (
-        <MessageBox isLast={i === allMessages.length - 1} key={message.id} data={message} />
+        <MessageBox isLast={i === allMessages.length - 1} key={message.id} data={message} flash={flashId === message.id} onJump={jumpTo} />
       ))}
       <div ref={bottomRef} className="p-4" />
     </div>
