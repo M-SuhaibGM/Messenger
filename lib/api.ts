@@ -100,6 +100,10 @@ export const authApi = {
         data(http.post<AuthResponse>('/auth/register', body, { skipAuth: true })),
     google: (credential: string) =>
         data(http.post<AuthResponse>('/auth/google', { credential }, { skipAuth: true })),
+    forgotPassword: (email: string) =>
+        data(http.post<{ message: string }>('/auth/forgot-password', { email }, { skipAuth: true })),
+    resetPassword: (body: { token: string; password: string }) =>
+        data(http.post<{ message: string }>('/auth/reset-password', body, { skipAuth: true })),
     logout: (refreshToken: string | null) =>
         http.post('/auth/logout', { refreshToken }, { skipAuth: true }).catch(() => undefined),
 }
