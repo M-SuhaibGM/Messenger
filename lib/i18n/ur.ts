@@ -92,6 +92,9 @@ const ur: Record<Key, string> = {
   "loader.title": "آپ کی چیٹس تیار کی جا رہی ہیں",
   "loader.sub": "بس ایک لمحہ لگے گا",
   "empty.selectChat": "گفتگو شروع کرنے کے لیے کوئی چیٹ منتخب کریں",
+  "conv.emptyTitle": "پیغامات",
+  "conv.emptyDesc": "گفتگو شروع کرنے کے لیے فہرست میں سے کوئی چیٹ چنیں، یا اپنے لوگوں میں سے کسی کے ساتھ نئی چیٹ شروع کریں۔",
+  "conv.emptyBtn": "چیٹ کے لیے لوگ تلاش کریں",
   // ---- conversations / chat ----
   "conv.messages": "پیغامات",
   "conv.search": "چیٹس اور لوگوں میں تلاش کریں",

@@ -90,6 +90,9 @@ const en = {
   "loader.title": "Getting your chats ready",
   "loader.sub": "This will only take a moment",
   "empty.selectChat": "Select a chat to start a conversation",
+  "conv.emptyTitle": "Messages",
+  "conv.emptyDesc": "Select a chat from the list to start a conversation, or start a new one with someone from your people.",
+  "conv.emptyBtn": "Find people to chat with",
   // ---- conversations / chat ----
   "conv.messages": "Messages",
   "conv.search": "Search chats and people",
