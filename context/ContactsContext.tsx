@@ -3,21 +3,25 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 import toast from "react-hot-toast"
 import { getErrorMessage, invitesApi, usersApi } from "@/lib/api"
 import { getSocket } from "@/lib/socket"
-import type { Contact, Invite } from "@/types/index"
+import type { Contact, Invite, InviteTarget } from "@/types/index"
 
 interface ContactsContextValue {
     /** People in my invite list (accepted invites). Only these can be chatted with. */
     contacts: Contact[]
-    /** Pending invites other people sent me. */
+    /** Every invite other people sent me, whatever its status (pending, accepted, declined). */
     received: Invite[]
-    /** Every invite I sent (pending and accepted). */
+    /** Every invite I sent, whatever its status. */
     sent: Invite[]
-    /** Number of invites waiting for my answer (shown as a badge). */
+    /** Number of received invites waiting for my answer (shown as a badge). */
     pendingCount: number
     loading: boolean
-    sendInvite: (email: string) => Promise<Invite>
+    sendInvite: (target: InviteTarget) => Promise<Invite>
+    /** Accept a received invite (also works on one I declined earlier). */
     acceptInvite: (id: string) => Promise<void>
-    removeInvite: (id: string) => Promise<void>
+    /** Decline a received pending invite. It stays in the list as "declined". */
+    declineInvite: (id: string) => Promise<void>
+    /** Cancel a pending invite I sent. */
+    cancelInvite: (id: string) => Promise<void>
 }
 
 const ContactsContext = createContext<ContactsContextValue | null>(null)
@@ -63,18 +67,20 @@ export const ContactsProvider = ({ children }: { children: ReactNode }) => {
 
         socket.on("invite:new", onNew)
         socket.on("invite:accepted", refresh)
+        socket.on("invite:declined", refresh)
         socket.on("invite:removed", refresh)
         socket.io.on("reconnect", refresh)
         return () => {
             socket.off("invite:new", onNew)
             socket.off("invite:accepted", refresh)
+            socket.off("invite:declined", refresh)
             socket.off("invite:removed", refresh)
             socket.io.off("reconnect", refresh)
         }
     }, [load])
 
-    const sendInvite = useCallback(async (email: string) => {
-        const invite = await invitesApi.send(email)
+    const sendInvite = useCallback(async (target: InviteTarget) => {
+        const invite = await invitesApi.send(target)
         await load()
         return invite
     }, [load])
@@ -84,16 +90,20 @@ export const ContactsProvider = ({ children }: { children: ReactNode }) => {
         await load()
     }, [load])
 
-    const removeInvite = useCallback(async (id: string) => {
+    // Decline and cancel are the same endpoint: the server decides by who is asking.
+    const dropInvite = useCallback(async (id: string) => {
         await invitesApi.remove(id)
         await load()
     }, [load])
 
-    const pending = useMemo(() => received.filter((invite) => invite.status === "PENDING"), [received])
+    const pendingCount = useMemo(() => received.filter((invite) => invite.status === "PENDING").length, [received])
 
     const value = useMemo(
-        () => ({ contacts, received: pending, sent, pendingCount: pending.length, loading, sendInvite, acceptInvite, removeInvite }),
-        [contacts, pending, sent, loading, sendInvite, acceptInvite, removeInvite],
+        () => ({
+            contacts, received, sent, pendingCount, loading,
+            sendInvite, acceptInvite, declineInvite: dropInvite, cancelInvite: dropInvite,
+        }),
+        [contacts, received, sent, pendingCount, loading, sendInvite, acceptInvite, dropInvite],
     )
 
     return <ContactsContext.Provider value={value}>{children}</ContactsContext.Provider>

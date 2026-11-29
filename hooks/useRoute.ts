@@ -2,7 +2,7 @@
 import { usePathname } from "next/navigation";
 import { useMemo } from "react";
 import { HiChat } from "react-icons/hi"
-import { HiUserPlus, HiUsers } from "react-icons/hi2"
+import { HiUserGroup, HiUserPlus, HiUsers } from "react-icons/hi2"
 import { useContacts } from "@/context/ContactsContext";
 import useConversation from "./useConversation";
 
@@ -17,7 +17,13 @@ const useRoute = () => {
             label: 'Chat',
             href: '/conversations',
             icons: HiChat,
-            active: pathname === '/conversations' || !!conversationId,
+            active: pathname === '/conversations' || (!!conversationId && pathname.startsWith('/conversations')),
+            badge: 0,
+        }, {
+            label: 'Groups',
+            href: '/groups',
+            icons: HiUserGroup,
+            active: pathname.startsWith('/groups'),
             badge: 0,
         }, {
             label: 'People',

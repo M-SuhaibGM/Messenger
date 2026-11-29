@@ -14,7 +14,8 @@ const MobileSidebar = () => {
     const { user } = useAuth();
     const pathname = usePathname();
 
-    if (isOpen) {
+    // Hidden inside a chat and on the create-group page (it has its own bottom bar).
+    if (isOpen || pathname === "/groups/new") {
         return null
     }
     return (

@@ -1,6 +1,6 @@
 import axios, { AxiosError, AxiosRequestConfig } from 'axios'
 import { tokenStore } from './tokenStore'
-import type { AuthResponse, Contact, FullConversationType, FullMessageType, Invite, InviteLists, User } from '@/types/index'
+import type { AuthResponse, Contact, FullConversationType, FullMessageType, Invite, InviteLists, InviteTarget, User, UserSearchResult } from '@/types/index'
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000').replace(/\/$/, '')
 
@@ -111,8 +111,11 @@ export const authApi = {
 export const usersApi = {
     /** My invite list (people whose invite was accepted). */
     list: () => data(http.get<Contact[]>('/users')),
-    updateMe: (body: { name?: string; image?: string; username?: string; role?: string | null; phone?: string | null }) =>
+    updateMe: (body: { name?: string; image?: string; username?: string; role?: string | null; bio?: string | null; phone?: string | null }) =>
         data(http.patch<User>('/users/me', body)),
+    /** Find people by (the start of) their unique username. Needs at least 2 characters. */
+    search: (q: string, signal?: AbortSignal) =>
+        data(http.get<UserSearchResult[]>('/users/search', { params: { q }, signal })),
     usernameAvailable: (username: string) =>
         data(http.get<{ available: boolean; reason?: string }>('/users/username-available', { params: { username } })),
     /** Permanently deletes the signed-in account. */
@@ -121,9 +124,9 @@ export const usersApi = {
 
 export const invitesApi = {
     list: () => data(http.get<InviteLists>('/invites')),
-    send: (email: string) => data(http.post<Invite>('/invites', { email })),
+    send: (target: InviteTarget) => data(http.post<Invite>('/invites', target)),
     accept: (id: string) => data(http.post<Invite>(`/invites/${id}/accept`)),
-    /** Decline (received) or cancel (sent) a pending invite. */
+    /** Decline (received: kept as DECLINED) or cancel (sent: deleted) a pending invite. */
     remove: (id: string) => data(http.delete<{ ok: true }>(`/invites/${id}`)),
 }
 

@@ -26,6 +26,11 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 const USERNAME_RE = /^[a-z0-9][a-z0-9_.]{1,28}[a-z0-9]$/
 const PHONE_RE = /^\+?[0-9][0-9\s\-().]{5,19}$/
 
+const BIO_MAX = 140
+/** Same cleanup as the server: one line, control characters/line breaks become spaces, runs of spaces collapse. */
+const cleanBio = (v: string) => v.replace(/[\u0000-\u001F\u007F]+/g, " ").replace(/\s+/g, " ").trim()
+const countChars = (v: string) => Array.from(v).length
+
 type UsernameState = { status: "idle" | "checking" | "ok" | "error"; message?: string }
 
 const ProfilePage = () => {
@@ -34,6 +39,7 @@ const ProfilePage = () => {
     const [name, setName] = useState(user?.name ?? "")
     const [username, setUsername] = useState(user?.username ?? "")
     const [role, setRole] = useState(user?.role ?? "")
+    const [bio, setBio] = useState(user?.bio ?? "")
     const [phone, setPhone] = useState(user?.phone ?? "")
     const [preview, setPreview] = useState<string | null>(null)
     const [uploading, setUploading] = useState(false)
@@ -69,16 +75,19 @@ const ProfilePage = () => {
     if (!user) return <ProfileSkeleton />
 
     const phoneError = phone.trim() && !PHONE_RE.test(phone.trim()) ? "Enter a valid phone number, e.g. +92 300 1234567" : null
+    const bioLength = countChars(cleanBio(bio))
+    const bioError = bioLength > BIO_MAX ? `Bio can be at most ${BIO_MAX} characters` : null
     const usernameEmpty = !!currentUsername && !cleanUsername
 
     const changes = {
         ...(name.trim() !== (user.name ?? "") && { name: name.trim() }),
         ...(cleanUsername && cleanUsername !== currentUsername && { username: cleanUsername }),
         ...(role.trim() !== (user.role ?? "") && { role: role.trim() || null }),
+        ...(cleanBio(bio) !== (user.bio ?? "") && { bio: cleanBio(bio) || null }),
         ...(phone.trim() !== (user.phone ?? "") && { phone: phone.trim() || null }),
     }
     const dirty = Object.keys(changes).length > 0
-    const canSave = dirty && !!name.trim() && !phoneError && !usernameEmpty && usernameState.status !== "error" && usernameState.status !== "checking"
+    const canSave = dirty && !!name.trim() && !phoneError && !bioError && !usernameEmpty && usernameState.status !== "error" && usernameState.status !== "checking"
 
     // Photo is uploaded to Cloudinary (through the backend) as soon as it is picked.
     const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -114,6 +123,7 @@ const ProfilePage = () => {
             setName(updated.name ?? "")
             setUsername(updated.username ?? "")
             setRole(updated.role ?? "")
+            setBio(updated.bio ?? "")
             setPhone(updated.phone ?? "")
             toast.success("Profile updated")
         } catch (error) {
@@ -183,6 +193,7 @@ const ProfilePage = () => {
                             {user.username ? `@${user.username}` : "No username yet"}
                             {user.role ? ` · ${user.role}` : ""}
                         </p>
+                        {user.bio && <p className="mt-2 text-sm text-gray-700">{user.bio}</p>}
                     </div>
                 </div>
 
@@ -233,6 +244,32 @@ const ProfilePage = () => {
                             <Label htmlFor="role">Role</Label>
                             <Input id="role" value={role} maxLength={50} placeholder="e.g. Product Designer" onChange={(e) => setRole(e.target.value)} />
                             <p className="text-xs text-gray-500">People in your invite list can see this.</p>
+                        </div>
+
+                        <div className="space-y-1">
+                            <div className="flex items-center justify-between">
+                                <Label htmlFor="bio">Bio</Label>
+                                <span className={cn("text-xs tabular-nums", bioError ? "font-medium text-red-600" : "text-gray-400")}>
+                                    {bioLength}/{BIO_MAX}
+                                </span>
+                            </div>
+                            <textarea
+                                id="bio"
+                                rows={2}
+                                value={bio}
+                                placeholder="Hey there! I am using Messenger."
+                                aria-invalid={!!bioError}
+                                onChange={(e) => setBio(e.target.value)}
+                                // A bio is a single line: Enter never inserts a line break.
+                                onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+                                className={cn(
+                                    "flex w-full resize-none rounded-md border bg-background px-3 py-2 text-base placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 md:text-sm",
+                                    bioError ? "border-red-500 focus-visible:ring-red-500" : "border-input focus-visible:ring-ring",
+                                )}
+                            />
+                            <p className={cn("text-xs", bioError ? "text-red-600" : "text-gray-500")}>
+                                {bioError ?? "A short line about you. People in your invite list can see it."}
+                            </p>
                         </div>
 
                         <div className="space-y-1">

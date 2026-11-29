@@ -22,8 +22,8 @@ const ConversationBox = ({ data, selected }: Props) => {
 
 
     const handleClick = useCallback(() => {
-        router.push(`/conversations/${data.id}`)
-    }, [data.id, router])
+        router.push(`${data.isGroup ? "/groups" : "/conversations"}/${data.id}`)
+    }, [data.id, data.isGroup, router])
 
     const lastMessage = useMemo(() => {
         const message = data.messages || [];

@@ -6,6 +6,7 @@ import toast from "react-hot-toast"
 import DesktopSidebar from "@/components/ui/DesktopSidebar"
 import LoadingModel from "@/components/ui/LoadingModel"
 import MobileSidebar from "@/components/ui/MobileSidebar"
+import { ConversationsProvider } from "@/context/ConversationsContext"
 import { ContactsProvider, useContacts } from "@/context/ContactsContext"
 import { DrawerProvider } from "@/context/DrawerContext"
 import useFetch from "@/hooks/useFetch"
@@ -31,18 +32,18 @@ const Shell = ({ children }: { children: ReactNode }) => {
 
     if (conversationsLoading || contactsLoading) return <LoadingModel />
 
-    const kind = pathname.startsWith("/users") ? "users" : "conversations"
+    const kind = pathname.startsWith("/groups") ? "groups" : pathname.startsWith("/users") ? "users" : pathname.startsWith("/invite") ? "invite" : "conversations"
     // On phones the list is its own screen; everywhere else the page content takes over.
-    const mobileList = pathname === "/conversations" || pathname === "/users"
+    const mobileList = pathname === "/conversations" || pathname === "/groups" || pathname === "/users" || pathname === "/invite"
 
     return (
+        <ConversationsProvider initialItems={conversations ?? []}>
         <DrawerProvider>
             <div className="flex h-full">
                 <DesktopSidebar />
                 <SidePanel
                     kind={kind}
                     mobileVisible={mobileList}
-                    conversations={conversations ?? []}
                     users={contacts}
                 />
                 <main className={clsx("h-full min-w-0 flex-1", mobileList ? "hidden lg:block" : "block")}>
@@ -51,6 +52,7 @@ const Shell = ({ children }: { children: ReactNode }) => {
             </div>
             <MobileSidebar />
         </DrawerProvider>
+        </ConversationsProvider>
     )
 }
 

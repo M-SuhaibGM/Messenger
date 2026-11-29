@@ -81,6 +81,7 @@ const PersonPage = () => {
                     </Avatar>
                     <h2 className="mt-4 text-xl font-bold text-gray-900">{person.name}</h2>
                     {person.username && <p className="text-sm text-gray-500">@{person.username}</p>}
+                    {person.bio && <p className="mt-2 break-words text-sm text-gray-600">{person.bio}</p>}
                     {person.role && (
                         <span className="mt-2 inline-block rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700">{person.role}</span>
                     )}

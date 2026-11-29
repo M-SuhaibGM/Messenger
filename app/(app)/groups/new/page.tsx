@@ -1,0 +1,202 @@
+"use client"
+import { FormEvent, useMemo, useState } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import clsx from "clsx"
+import toast from "react-hot-toast"
+import { Check, Loader2, Search, X } from "lucide-react"
+import { HiChevronLeft } from "react-icons/hi"
+import Avataar from "@/components/ui/Avataar"
+import { Input } from "@/components/ui/input"
+import { useContacts } from "@/context/ContactsContext"
+import { useConversations } from "@/context/ConversationsContext"
+import { conversationsApi, getErrorMessage } from "@/lib/api"
+import { MAX_GROUP_NAME, MIN_GROUP_SIZE, MIN_OTHER_MEMBERS } from "@/lib/groups"
+
+/** Create a group from people in my invite list (accepted invites). Needs MIN_GROUP_SIZE people including me. */
+const Page = () => {
+    const router = useRouter()
+    const { contacts } = useContacts()
+    const { addConversation } = useConversations()
+    const [name, setName] = useState("")
+    const [query, setQuery] = useState("")
+    const [selectedIds, setSelectedIds] = useState<string[]>([])
+    const [submitting, setSubmitting] = useState(false)
+
+    const selected = useMemo(
+        () => selectedIds.map((id) => contacts.find((c) => c.id === id)).filter((c) => !!c),
+        [selectedIds, contacts],
+    )
+
+    const results = useMemo(() => {
+        const q = query.trim().toLowerCase().replace(/^@/, "")
+        if (!q) return contacts
+        return contacts.filter((c) =>
+            [c.name, c.username, c.email].some((field) => (field ?? "").toLowerCase().includes(q)),
+        )
+    }, [contacts, query])
+
+    const total = selected.length + 1 // + me
+    const missing = MIN_GROUP_SIZE - total
+    const nameOk = name.trim().length > 0
+    const canCreate = nameOk && missing <= 0 && !submitting
+
+    const toggle = (id: string) =>
+        setSelectedIds((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]))
+
+    const hint = !nameOk
+        ? "Give your group a name"
+        : missing > 0
+            ? `Pick ${missing} more ${missing === 1 ? "person" : "people"} (a group needs at least ${MIN_GROUP_SIZE} including you)`
+            : `${total} people including you`
+
+    const onSubmit = async (event: FormEvent) => {
+        event.preventDefault()
+        if (!canCreate) return
+        setSubmitting(true)
+        try {
+            const group = await conversationsApi.createGroup({ name: name.trim(), members: selected.map((c) => c.id) })
+            addConversation(group)
+            toast.success(`"${group.name ?? name.trim()}" created`)
+            router.push(`/groups/${group.id}`)
+        } catch (error) {
+            toast.error(getErrorMessage(error, "Failed to create group. Please try again."))
+            setSubmitting(false)
+        }
+    }
+
+    return (
+        <form onSubmit={onSubmit} className="flex h-full flex-col bg-white">
+            <div className="flex items-center gap-3 border-b px-4 py-3 shadow-sm lg:px-6">
+                <Link href="/groups" aria-label="Back to groups" className="text-sky-500 transition hover:text-sky-600 lg:hidden">
+                    <HiChevronLeft size={32} />
+                </Link>
+                <div>
+                    <h1 className="text-lg font-semibold text-gray-900">New group</h1>
+                    <p className="text-xs text-gray-500">Add people from your invite list</p>
+                </div>
+            </div>
+
+            {contacts.length < MIN_OTHER_MEMBERS ? (
+                <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
+                    <p className="text-base font-medium text-gray-900">You need at least {MIN_OTHER_MEMBERS} people in your invite list</p>
+                    <p className="mt-1 max-w-sm text-sm text-gray-500">
+                        A group has at least {MIN_GROUP_SIZE} people including you. Invite friends first, then come back once they accept.
+                    </p>
+                    <Link
+                        href="/invite"
+                        className="mt-5 rounded-full bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-700"
+                    >
+                        Invite someone
+                    </Link>
+                </div>
+            ) : (
+                <>
+                    <div className="min-h-0 flex-1 overflow-y-auto">
+                        <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-5 lg:px-6">
+                            <div>
+                                <label htmlFor="group-name" className="mb-1.5 block text-sm font-medium text-gray-700">Group name</label>
+                                <Input
+                                    id="group-name"
+                                    value={name}
+                                    onChange={(e) => setName(e.target.value)}
+                                    maxLength={MAX_GROUP_NAME}
+                                    placeholder="e.g. Weekend plans"
+                                    autoComplete="off"
+                                />
+                            </div>
+
+                            <div>
+                                <p className="mb-1.5 text-sm font-medium text-gray-700">
+                                    Members <span className="font-normal text-gray-500">· you + {selected.length} selected</span>
+                                </p>
+                                {selected.length > 0 && (
+                                    <ul className="mb-3 flex flex-wrap gap-2">
+                                        {selected.map((c) => (
+                                            <li key={c.id} className="flex items-center gap-1 rounded-full bg-sky-50 py-1 pl-3 pr-1.5 text-sm text-sky-900">
+                                                {c.name}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => toggle(c.id)}
+                                                    aria-label={`Remove ${c.name}`}
+                                                    className="rounded-full p-0.5 text-sky-700 transition hover:bg-sky-100"
+                                                >
+                                                    <X className="h-3.5 w-3.5" />
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                                <div className="relative">
+                                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden />
+                                    <Input
+                                        type="search"
+                                        value={query}
+                                        onChange={(e) => setQuery(e.target.value)}
+                                        placeholder="Search your people"
+                                        aria-label="Search your people"
+                                        autoComplete="off"
+                                        className="rounded-full bg-gray-100 pl-9"
+                                    />
+                                </div>
+                            </div>
+
+                            <ul>
+                                {results.length === 0 ? (
+                                    <li className="px-2 py-8 text-center text-sm text-gray-500">No one matches “{query.trim()}”.</li>
+                                ) : (
+                                    results.map((c) => {
+                                        const checked = selectedIds.includes(c.id)
+                                        return (
+                                            <li key={c.id}>
+                                                <button
+                                                    type="button"
+                                                    role="checkbox"
+                                                    aria-checked={checked}
+                                                    onClick={() => toggle(c.id)}
+                                                    className={clsx(
+                                                        "flex w-full items-center gap-3 rounded-lg p-3 text-left transition hover:bg-neutral-100",
+                                                        checked && "bg-neutral-100",
+                                                    )}
+                                                >
+                                                    <Avataar user={c} />
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className="truncate text-sm font-medium text-gray-900">{c.name}</p>
+                                                        <p className="truncate text-xs text-gray-500">{c.username ? `@${c.username}` : c.role || c.email}</p>
+                                                    </div>
+                                                    <span
+                                                        aria-hidden
+                                                        className={clsx(
+                                                            "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition",
+                                                            checked ? "border-sky-600 bg-sky-600 text-white" : "border-gray-300 bg-white",
+                                                        )}
+                                                    >
+                                                        {checked && <Check className="h-3 w-3" strokeWidth={3} />}
+                                                    </span>
+                                                </button>
+                                            </li>
+                                        )
+                                    })
+                                )}
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 border-t bg-white px-4 py-3 lg:px-6">
+                        <p className={clsx("text-sm", canCreate ? "text-gray-700" : "text-gray-500")} aria-live="polite">{hint}</p>
+                        <button
+                            type="submit"
+                            disabled={!canCreate}
+                            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                            {submitting ? "Creating…" : "Create group"}
+                        </button>
+                    </div>
+                </>
+            )}
+        </form>
+    )
+}
+
+export default Page

@@ -10,6 +10,8 @@ export interface User {
     username: string | null
     /** Free-text job title / role. Visible to people in the user's invite list. */
     role: string | null
+    /** Short "about" sentence (max 140 chars). Visible to people in the user's invite list. */
+    bio: string | null
     /** Private: the API only sends it to the account owner. */
     phone?: string | null
     createdAt: string
@@ -21,7 +23,7 @@ export interface Contact extends User {
     connectedAt: string
 }
 
-export type InviteStatus = "PENDING" | "ACCEPTED"
+export type InviteStatus = "PENDING" | "ACCEPTED" | "DECLINED"
 
 /** `user` is the other person: the sender for received invites, the invitee for sent ones (null if they have no account yet). */
 export interface Invite {
@@ -30,8 +32,26 @@ export interface Invite {
     email: string
     createdAt: string
     acceptedAt: string | null
+    /** When the invitee declined (status DECLINED). */
+    declinedAt: string | null
     user: User | null
 }
+
+/** How I stand with a person found by username search. */
+export type Relation = "none" | "connected" | "invited" | "invited_you" | "declined_you" | "declined_by_them"
+
+/** Public card returned by username search (never contains an email). */
+export interface UserSearchResult {
+    id: string
+    name: string | null
+    username: string
+    image: string | null
+    role: string | null
+    relation: Relation
+}
+
+/** Who an invite goes to: an email address, or the unique username of an existing user. */
+export type InviteTarget = { email: string } | { username: string }
 
 export interface InviteLists {
     received: Invite[]

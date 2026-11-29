@@ -1,102 +1,28 @@
 "use client"
 import useConversation from "@/hooks/useConversation";
-import { FullConversationType, FullMessageType, User } from "@/types/index";
-import { MdOutlineGroupAdd } from "react-icons/md"
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import ConversationBox from "./ConversationBox";
-import {
-    AlertDialog,
-    AlertDialogTrigger
-} from "@/components/ui/alert-dialog"
-import GroupModel from "./GroupModel";
-import { getSocket } from "@/lib/socket";
+import { useConversations } from "@/context/ConversationsContext";
 import DrawerToggle from "@/components/shell/DrawerToggle";
+import ConversationBox from "./ConversationBox";
 
-interface Props {
-    initialItems: FullConversationType[];
-    user: User[];
-}
-
-const ConversationList = ({ initialItems, user }: Props) => {
-    const [items, setitems] = useState(initialItems);
-    const [open, setopen] = useState(false)
-    const router = useRouter();
-
+/** One-to-one chats. Groups live in their own section (Groups). */
+const ConversationList = () => {
+    const { chats } = useConversations()
     const { conversationId } = useConversation()
 
-    useEffect(() => {
-        const socket = getSocket();
-        if (!socket) return;
-
-        const newhandler = (conversation: FullConversationType) => {
-            setitems((current) => {
-                if (current.some((c) => c.id === conversation.id)) {
-                    return current;
-                }
-                return [conversation, ...current]
-            })
-        }
-        // New message: show it as the preview and move that conversation to the top.
-        const messagehandler = (message: FullMessageType) => {
-            setitems((current) => {
-                const index = current.findIndex((c) => c.id === message.conversationId)
-                if (index === -1) return current
-                const updated = { ...current[index], messages: [message], lastMessageAt: message.createdAt }
-                return [updated, ...current.filter((_, i) => i !== index)]
-            })
-        }
-        // "Seen" changed on a message: refresh the preview if it is the one being shown.
-        const updatehandler = (message: FullMessageType) => {
-            setitems((current) => current.map((c) =>
-                c.id === message.conversationId && c.messages[c.messages.length - 1]?.id === message.id
-                    ? { ...c, messages: [message] }
-                    : c
-            ))
-        }
-        const removehandler = ({ id }: { id: string }) => {
-            setitems((current) => current.filter((c) => c.id !== id))
-            if (conversationId === id) {
-                router.push('/conversations')
-            }
-        }
-        socket.on('conversation:new', newhandler)
-        socket.on('message:new', messagehandler)
-        socket.on('message:update', updatehandler)
-        socket.on('conversation:remove', removehandler)
-
-        return () => {
-            socket.off('conversation:new', newhandler)
-            socket.off('message:new', messagehandler)
-            socket.off('message:update', updatehandler)
-            socket.off('conversation:remove', removehandler)
-        }
-    }, [conversationId, router])
-
     return (
-        <AlertDialog open={open} onOpenChange={setopen} >
-            <GroupModel users={user} setOpen={setopen} />
-            <div className="flex h-full flex-col">
-                <div className="flex items-center justify-between gap-2 px-5 pb-4 pt-4">
-                    <div className="text-2xl font-bold text-neutral-800">
-                        Messages
-                    </div>
-                    <div className="flex items-center gap-1">
-                        <AlertDialogTrigger>
-                            <div className="rounded-full p-2 bg-gray-100 text-gray-600 cursor-pointer hover:opacity-75 transition" >
-                                <MdOutlineGroupAdd size={20} />
-                            </div>
-                        </AlertDialogTrigger>
-                        <DrawerToggle />
-                    </div>
+        <div className="flex h-full flex-col">
+            <div className="flex items-center justify-between gap-2 px-5 pb-4 pt-4">
+                <div className="text-2xl font-bold text-neutral-800">
+                    Messages
                 </div>
-                <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-20 lg:pb-4">
-                    {items.map((item) => (
-                        <ConversationBox key={item.id} data={item} selected={conversationId === item.id} />
-                    ))}
-                </div>
+                <DrawerToggle />
             </div>
-        </AlertDialog >
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-20 lg:pb-4">
+                {chats.map((item) => (
+                    <ConversationBox key={item.id} data={item} selected={conversationId === item.id} />
+                ))}
+            </div>
+        </div>
     )
 }
 

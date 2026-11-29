@@ -1,5 +1,22 @@
 /** Shared form rules (react-hook-form `rules`). Mirrors the backend limits so users see errors before submitting. */
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+
+export const USERNAME_RE = /^[a-z0-9][a-z0-9_.]{1,28}[a-z0-9]$/
+
+/**
+ * One box for both ways of inviting: "name@mail.com" is an email, anything else (with or without a leading "@")
+ * is a username.
+ */
+export const parseInviteTarget = (raw: string): { target: { email: string } | { username: string } } | { error: string } => {
+    const value = raw.trim().toLowerCase()
+    if (value.includes("@") && !value.startsWith("@")) {
+        return EMAIL_RE.test(value) ? { target: { email: value } } : { error: "Enter a valid email address" }
+    }
+    const username = value.replace(/^@/, "")
+    return USERNAME_RE.test(username)
+        ? { target: { username } }
+        : { error: "Enter an email, or a username (3-30 letters, numbers, \"_\" or \".\")" }
+}
 
 export const rules = {
     name: {

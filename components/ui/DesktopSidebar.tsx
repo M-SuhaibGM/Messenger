@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { PanelLeftOpen } from "lucide-react";
 import DisktopItem from "./DisktopItem"
 import useRoute from "@/hooks/useRoute"
 import { useAuth } from "@/context/AuthContext";
@@ -19,17 +19,20 @@ const DesktopSidebar = () => {
   return (
     <div className="hidden h-full w-20 shrink-0 flex-col justify-between overflow-y-auto border-r bg-white lg:flex">
       <nav className="mt-4 flex flex-col items-center">
-        <button
-          type="button"
-          onClick={toggle}
-          aria-label={open ? "Close side panel" : "Open side panel"}
-          aria-expanded={open}
-          aria-controls="side-panel"
-          title={open ? "Close side panel" : "Open side panel"}
-          className="mb-3 rounded-md p-3 text-gray-500 transition hover:bg-gray-100 hover:text-black"
-        >
-          {open ? <PanelLeftClose className="h-6 w-6" /> : <PanelLeftOpen className="h-6 w-6" />}
-        </button>
+        {/* Only shown while the drawer is closed; when open, the drawer header has its own close button. */}
+        {!open && (
+          <button
+            type="button"
+            onClick={toggle}
+            aria-label="Open side panel"
+            aria-expanded={false}
+            aria-controls="side-panel"
+            title="Open side panel"
+            className="mb-3 rounded-md p-3 text-gray-500 transition hover:bg-gray-100 hover:text-black"
+          >
+            <PanelLeftOpen className="h-6 w-6" />
+          </button>
+        )}
         <ul role="list" className="flex flex-col items-center space-y-1">
           {routes.map((item) => (
             <DisktopItem key={item.href} href={item.href} label={item.label} icon={item.icons} active={item.active} badge={item.badge} />

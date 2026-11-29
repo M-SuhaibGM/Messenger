@@ -2,23 +2,24 @@
 import clsx from "clsx"
 import { useDrawer } from "@/context/DrawerContext"
 import ConversationList from "@/app/(app)/conversations/component/ConversationList"
+import InviteList from "@/app/(app)/invite/components/InviteList"
+import GroupList from "@/app/(app)/groups/components/GroupList"
 import UserList from "@/app/(app)/users/components/UserList"
-import type { Contact, FullConversationType } from "@/types/index"
+import type { Contact } from "@/types/index"
 import ProfileCard from "./ProfileCard"
 
 interface Props {
-    kind: "conversations" | "users"
-    /** On small screens the list is a full-screen page (only on /conversations and /users). */
+    kind: "conversations" | "groups" | "users" | "invite"
+    /** On small screens the list is a full-screen page (only on /conversations, /groups, /users and /invite). */
     mobileVisible: boolean
-    conversations: FullConversationType[]
     users: Contact[]
 }
 
 /**
- * The collapsible drawer next to the app rail. Both lists stay mounted (one is just hidden) so the
- * conversation list keeps receiving live socket updates while you look at People, and vice versa.
+ * The collapsible drawer next to the app rail. All lists stay mounted (only one is visible) so the
+ * conversation list keeps receiving live socket updates while you look at People or Invites.
  */
-const SidePanel = ({ kind, mobileVisible, conversations, users }: Props) => {
+const SidePanel = ({ kind, mobileVisible, users }: Props) => {
     const { open } = useDrawer()
 
     return (
@@ -33,10 +34,16 @@ const SidePanel = ({ kind, mobileVisible, conversations, users }: Props) => {
             {/* Fixed inner width so the content slides instead of re-wrapping while the drawer animates. */}
             <div className="flex h-full w-full flex-col lg:w-80">
                 <div className={clsx("min-h-0 flex-1", kind === "conversations" ? "block" : "hidden")}>
-                    <ConversationList initialItems={conversations} user={users} />
+                    <ConversationList />
+                </div>
+                <div className={clsx("min-h-0 flex-1", kind === "groups" ? "block" : "hidden")}>
+                    <GroupList />
                 </div>
                 <div className={clsx("min-h-0 flex-1", kind === "users" ? "block" : "hidden")}>
                     <UserList users={users} />
+                </div>
+                <div className={clsx("min-h-0 flex-1", kind === "invite" ? "block" : "hidden")}>
+                    <InviteList />
                 </div>
                 <ProfileCard />
             </div>
