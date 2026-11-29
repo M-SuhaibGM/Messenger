@@ -1,9 +1,8 @@
 "use client"
-import { useMemo, useRef, useState } from "react";
-import Image from "next/image";
+import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import toast from "react-hot-toast";
-import { Ban, ChevronDown, Copy, Pencil, Reply, SmilePlus, Trash2 } from "lucide-react";
+import { AlertCircle, Ban, Check, ChevronDown, Clock, Copy, Pencil, Reply, RotateCw, SmilePlus, Trash2 } from "lucide-react";
 import Avataar from "@/components/ui/Avataar";
 import { ChatBubble } from "@/components/ui/chat-bubble";
 import {
@@ -22,6 +21,11 @@ import { FullMessageType } from "@/types/index"
 import { formatDate } from "@/lib/dates";
 import { isTemp, REACTION_EMOJIS, snippet } from "@/lib/chat";
 import { deleteMessage, reactToMessage } from "@/lib/socket";
+import { discardOutgoing, retryOutgoing } from "@/lib/outgoing";
+import { urlKind } from "@/lib/media";
+import useOutbox from "@/hooks/useOutbox";
+import MediaBubble from "./MediaBubble";
+import MediaViewer from "./MediaViewer";
 import useT from "@/hooks/useT";
 import useComposer from "@/hooks/useComposer";
 import { useAuth } from "@/context/AuthContext";
@@ -50,29 +54,66 @@ const MessageBox = ({ isLast, data, flash, onJump }: Props) => {
     const [menuOpen, setMenuOpen] = useState(false);
     const [emojiOpen, setEmojiOpen] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
+    const [viewerOpen, setViewerOpen] = useState(false);
     const [dx, setDx] = useState(0);
     const touch = useRef<{ x: number; y: number; timer?: ReturnType<typeof setTimeout>; swiping: boolean } | null>(null);
     const dxRef = useRef(0);
 
     const isOwn = data?.senderId === user?.id;
+    // Set only while this message is still being sent (or failed to send); progress updates re-render just this bubble.
+    const outgoing = useOutbox((s) => s.meta[data.id]);
+    const failed = outgoing?.status === 'failed';
+    const mediaKind = data.image ? (outgoing && outgoing.kind !== 'text' ? outgoing.kind : urlKind(data.image)) : null;
     const deleted = !!data.deletedAt;
     const canAct = !isTemp(data) && !deleted;
     const canEdit = canAct && isOwn && !!data.body;
     const seenList = (data?.seen || []).filter((u) => u.id !== data?.senderId).map((u) => u.name).join(', ');
 
-    const myReaction = data.reactions?.find((r) => r.userId === user?.id)?.emoji;
+    // Reactions show up instantly: my own click is applied here first, then replaced by the server's copy.
+    // `null` inside means "I removed my reaction".
+    const [pendingReaction, setPendingReaction] = useState<{ emoji: string | null } | null>(null);
+    const inflight = useRef(0);
+    const clearTimer = useRef<ReturnType<typeof setTimeout>>();
+    const reactions = useMemo(() => {
+        const list = data.reactions ?? [];
+        if (!pendingReaction || !user) return list;
+        const others = list.filter((r) => r.userId !== user.id);
+        return pendingReaction.emoji ? [...others, { userId: user.id, emoji: pendingReaction.emoji }] : others;
+    }, [data.reactions, pendingReaction, user]);
+    // The server's copy arrived: it is authoritative again (unless another click is still on its way).
+    useEffect(() => {
+        if (inflight.current === 0) setPendingReaction(null);
+    }, [data.reactions]);
+    useEffect(() => () => clearTimeout(clearTimer.current), []);
+
+    const myReaction = reactions.find((r) => r.userId === user?.id)?.emoji;
     const grouped = useMemo(() => {
         const counts = new Map<string, number>();
-        data.reactions?.forEach((r) => counts.set(r.emoji, (counts.get(r.emoji) ?? 0) + 1));
+        reactions.forEach((r) => counts.set(r.emoji, (counts.get(r.emoji) ?? 0) + 1));
         return Array.from(counts.entries());
-    }, [data.reactions]);
+    }, [reactions]);
 
     const reply = () => setTarget(data.conversationId, { mode: 'reply', message: data });
     const edit = () => setTarget(data.conversationId, { mode: 'edit', message: data });
     const react = (emoji: string) => {
         setMenuOpen(false);
         setEmojiOpen(false);
-        reactToMessage(data.id, emoji).catch((error: Error) => toast.error(error.message || t('chat.reactionFailed')));
+        if (isTemp(data)) return;
+        // Same emoji again removes it (the server does the same).
+        setPendingReaction({ emoji: myReaction === emoji ? null : emoji });
+        inflight.current += 1;
+        clearTimeout(clearTimer.current);
+        reactToMessage(data.id, emoji)
+            .then(() => {
+                inflight.current -= 1;
+                // Normally the server's update has already arrived; this is only a safety net.
+                if (inflight.current === 0) clearTimer.current = setTimeout(() => setPendingReaction(null), 1500);
+            })
+            .catch((error: Error) => {
+                inflight.current -= 1;
+                if (inflight.current === 0) setPendingReaction(null); // roll back
+                toast.error(error.message || t('chat.reactionFailed'));
+            });
     };
     const copy = () => {
         if (!data.body) return;
@@ -170,7 +211,7 @@ const MessageBox = ({ isLast, data, flash, onJump }: Props) => {
             </div>
 
             <div
-                className={clsx("flex gap-3 p-4", isOwn && "justify-end", isTemp(data) && "opacity-60", !dx && "transition-transform")}
+                className={clsx("flex gap-3 p-4", isOwn && "justify-end", isTemp(data) && !failed && mediaKind === null && "opacity-60", !dx && "transition-transform")}
                 style={dx ? { transform: `translateX(${dx * direction()}px)` } : undefined}
             >
                 <div className={clsx(isOwn && "order-2")}>
@@ -184,12 +225,17 @@ const MessageBox = ({ isLast, data, flash, onJump }: Props) => {
                         <div className="text-xs text-gray-400">
                             {formatDate(data.createdAt, 'p')}
                         </div>
+                        {isOwn && !deleted && (
+                            failed ? <AlertCircle className="h-3.5 w-3.5 text-red-500" aria-label={t('chat.notSent')} />
+                            : isTemp(data) ? <Clock className="h-3.5 w-3.5 text-gray-400" aria-label={t('chat.sending')} />
+                            : <Check className="h-3.5 w-3.5 text-gray-400" aria-label={t('chat.sent')} />
+                        )}
                     </div>
 
-                    <div className={clsx("flex max-w-full items-start gap-1", isOwn && "justify-end")}>
+                    <div className={clsx("flex max-w-full items-start gap-1", isOwn && "justify-end", grouped.length > 0 && "mb-3")}>
                         {isOwn && sideActions}
                         <div
-                            className="min-w-0 touch-pan-y [-webkit-touch-callout:none]"
+                            className="relative min-w-0 touch-pan-y [-webkit-touch-callout:none]"
                             onTouchStart={onTouchStart}
                             onTouchMove={onTouchMove}
                             onTouchEnd={onTouchEnd}
@@ -227,13 +273,13 @@ const MessageBox = ({ isLast, data, flash, onJump }: Props) => {
                                             <Ban className="h-3.5 w-3.5 shrink-0" aria-hidden />
                                             {t('chat.deleted')}
                                         </span>
-                                    ) : data.image ? (
-                                        <Image
-                                            alt={t('chat.imageAlt')}
-                                            height={200}
-                                            width={200}
-                                            src={data.image}
-                                            className="rounded-xl object-cover"
+                                    ) : data.image && mediaKind ? (
+                                        <MediaBubble
+                                            url={data.image}
+                                            kind={mediaKind}
+                                            outgoing={outgoing}
+                                            onOpen={() => setViewerOpen(true)}
+                                            onCancel={() => discardOutgoing(data.conversationId, data.id)}
                                         />
                                     ) : (
                                         <span className="whitespace-pre-wrap break-words">
@@ -271,29 +317,41 @@ const MessageBox = ({ isLast, data, flash, onJump }: Props) => {
                                     )}
                                 </DropdownMenuContent>
                             </DropdownMenu>
+
+                            {grouped.length > 0 && (
+                                <div className={clsx("absolute -bottom-3 z-10 flex gap-1", isOwn ? "end-2" : "start-2")}>
+                                    {grouped.map(([emoji, count]) => (
+                                        <button
+                                            key={emoji}
+                                            type="button"
+                                            onClick={() => react(emoji)}
+                                            disabled={isTemp(data)}
+                                            aria-pressed={myReaction === emoji}
+                                            aria-label={`${emoji} ${count}`}
+                                            className={clsx(
+                                                "flex animate-in zoom-in-50 items-center gap-1 rounded-full px-1.5 py-0.5 text-sm leading-none shadow-md duration-150",
+                                                myReaction === emoji ? "bg-sky-100" : "bg-white",
+                                            )}
+                                        >
+                                            <span>{emoji}</span>
+                                            {count > 1 && <span className="text-xs text-gray-600">{count}</span>}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                         {!isOwn && sideActions}
                     </div>
 
-                    {grouped.length > 0 && (
-                        <div className={clsx("-mt-2 flex flex-wrap gap-1", isOwn && "justify-end")}>
-                            {grouped.map(([emoji, count]) => (
-                                <button
-                                    key={emoji}
-                                    type="button"
-                                    onClick={() => react(emoji)}
-                                    disabled={isTemp(data)}
-                                    aria-pressed={myReaction === emoji}
-                                    aria-label={`${emoji} ${count}`}
-                                    className={clsx(
-                                        "flex items-center gap-1 rounded-full border bg-white px-1.5 py-0.5 text-xs shadow-sm transition hover:bg-gray-100",
-                                        myReaction === emoji && "border-sky-600 bg-sky-50",
-                                    )}
-                                >
-                                    <span>{emoji}</span>
-                                    {count > 1 && <span className="text-gray-600">{count}</span>}
-                                </button>
-                            ))}
+                    {failed && (
+                        <div className="flex items-center gap-3 text-xs" role="alert">
+                            <span className="font-medium text-red-600">{t('chat.notSent')}</span>
+                            <button type="button" onClick={() => retryOutgoing(data.conversationId, data.id)} className="inline-flex items-center gap-1 font-medium text-sky-700 hover:underline">
+                                <RotateCw className="h-3 w-3" aria-hidden />{t('chat.retry')}
+                            </button>
+                            <button type="button" onClick={() => discardOutgoing(data.conversationId, data.id)} className="inline-flex items-center gap-1 text-gray-500 hover:underline">
+                                <Trash2 className="h-3 w-3" aria-hidden />{t('chat.discard')}
+                            </button>
                         </div>
                     )}
 
@@ -304,6 +362,10 @@ const MessageBox = ({ isLast, data, flash, onJump }: Props) => {
                     )}
                 </div>
             </div>
+
+            {data.image && mediaKind && viewerOpen && (
+                <MediaViewer url={data.image} kind={mediaKind} open={viewerOpen} onClose={() => setViewerOpen(false)} />
+            )}
 
             <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
                 <AlertDialogContent>

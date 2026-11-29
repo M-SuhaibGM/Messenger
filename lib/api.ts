@@ -156,4 +156,27 @@ export const uploadApi = {
         const res = await http.post<{ url: string }>('/upload', form)
         return res.data.url
     },
+    /**
+     * Uploads a chat photo or video and reports progress (0-100). Pass an AbortSignal to cancel.
+     * The long timeout covers a 20 MB video on a slow connection.
+     */
+    media: async (file: File, opts: { onProgress?: (percent: number) => void; signal?: AbortSignal } = {}) => {
+        const form = new FormData()
+        form.append('file', file)
+        let last = -1
+        const res = await http.post<{ url: string; type: 'image' | 'video' }>('/upload', form, {
+            signal: opts.signal,
+            timeout: 5 * 60_000,
+            onUploadProgress: (e) => {
+                if (!e.total || !opts.onProgress) return
+                // Only report whole-percent changes so the UI isn't re-rendered for every chunk.
+                const percent = Math.min(100, Math.floor((e.loaded / e.total) * 100))
+                if (percent !== last) {
+                    last = percent
+                    opts.onProgress(percent)
+                }
+            },
+        })
+        return res.data
+    },
 }

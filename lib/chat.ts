@@ -1,5 +1,6 @@
 import type { FullMessageType, ReplyPreview } from '@/types/index'
 import type { Key } from '@/lib/i18n'
+import { urlKind } from '@/lib/media'
 
 /** The quick reactions offered on every message. */
 export const REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const
@@ -8,7 +9,7 @@ type Translate = (key: Key, vars?: Record<string, string | number>) => string
 
 /** One-line text for a (possibly quoted) message: its text, "📷 Photo", or "Message deleted". */
 export const snippet = (m: { body: string | null; image: string | null; deletedAt: string | null }, t: Translate) =>
-    m.deletedAt ? t('chat.deletedShort') : m.image ? `📷 ${t('chat.photo')}` : (m.body ?? '')
+    m.deletedAt ? t('chat.deletedShort') : m.image ? (urlKind(m.image) === 'video' ? `🎥 ${t('chat.video')}` : `📷 ${t('chat.photo')}`) : (m.body ?? '')
 
 /** What a reply stores about the message it quotes. */
 export const toPreview = (m: FullMessageType): ReplyPreview => ({

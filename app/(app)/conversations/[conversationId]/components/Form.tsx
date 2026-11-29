@@ -10,25 +10,24 @@ import useOutbox from "@/hooks/useOutbox";
 import useComposer from "@/hooks/useComposer";
 import { useAuth } from "@/context/AuthContext";
 import useT from "@/hooks/useT";
-import { getErrorMessage, uploadApi } from "@/lib/api";
 import { snippet, toPreview } from "@/lib/chat";
-import { editMessage, sendMessage } from "@/lib/socket";
-import { FullMessageType } from "@/types/index";
+import { editMessage } from "@/lib/socket";
+import { sendMedia, sendText } from "@/lib/outgoing";
+import { fileKind, MEDIA_ACCEPT, maxBytes } from "@/lib/media";
 import MessageInput from "./MessageInput";
-
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+import MediaPreviewDialog from "./MediaPreviewDialog";
 
 const Form = () => {
     const t = useT();
     const { conversationId } = useConversation();
     const { user } = useAuth();
-    const addPending = useOutbox((s) => s.addPending)
-    const resolve = useOutbox((s) => s.resolve)
-    const fail = useOutbox((s) => s.fail)
+    // One photo / video is sent at a time: the attach button waits while one is on its way.
+    const uploading = useOutbox((s) => Object.values(s.meta).some((m) => m && m.kind !== 'text' && m.status === 'sending'))
     const target = useComposer((s) => s.targets[conversationId])
     const setTarget = useComposer((s) => s.setTarget)
     const fileRef = useRef<HTMLInputElement>(null)
-    const [uploading, setUploading] = useState(false)
+    const [picked, setPicked] = useState<File | null>(null)
+    const pickedKind = picked ? fileKind(picked) : null
 
     const {
         register,
@@ -73,52 +72,27 @@ const Form = () => {
         setValue('message', '', { shouldValidate: true })
         setTarget(conversationId, undefined)
 
-        // Show the message right away; swap in the real one when the server acknowledges it.
-        const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`
-        addPending(conversationId, {
-            id: tempId,
-            body,
-            image: null,
-            createdAt: new Date().toISOString(),
-            editedAt: null,
-            deletedAt: null,
-            reactions: [],
-            replyToId: reply?.id ?? null,
-            replyTo: reply ? toPreview(reply) : null,
-            seenIds: [],
-            seen: [],
-            conversationId,
-            senderId: user.id,
-            sender: user,
-        } satisfies FullMessageType)
-
-        sendMessage({ conversationId, body, replyToId: reply?.id })
-            .then((message) => resolve(conversationId, tempId, message))
-            .catch((error: Error) => {
-                fail(conversationId, tempId)
-                toast.error(error.message || t('chat.messageFailed'))
-            })
+        // Shows the message right away (as "sending"); it turns into the real one when the server confirms it.
+        sendText(conversationId, user, body, reply)
     }
 
-    const onPickImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const onPickFile = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0]
         e.target.value = '' // allow picking the same file again
         if (!file) return
-        if (!file.type.startsWith('image/')) return void toast.error(t('common.chooseImage'))
-        if (file.size > MAX_IMAGE_BYTES) return void toast.error(t('common.imageTooLarge'))
+        if (uploading) return void toast.error(t('chat.uploadBusy'))
+        const kind = fileKind(file)
+        if (!kind) return void toast.error(t('chat.chooseMedia'))
+        if (file.size > maxBytes(kind)) return void toast.error(t(kind === 'video' ? 'chat.videoTooLarge' : 'chat.photoTooLarge'))
+        setPicked(file) // opens the preview; nothing is uploaded until the user presses Send
+    }
 
+    const confirmSend = () => {
+        if (!picked || !pickedKind || !user) return
         const reply = target?.mode === 'reply' ? target.message : undefined
-        setUploading(true)
-        try {
-            const url = await uploadApi.image(file)
-            const message = await sendMessage({ conversationId, image: url, replyToId: reply?.id })
-            resolve(conversationId, 'none', message)
-            if (reply) setTarget(conversationId, undefined)
-        } catch (error) {
-            toast.error(getErrorMessage(error, t('chat.imageFailed')))
-        } finally {
-            setUploading(false)
-        }
+        sendMedia(conversationId, user, picked, pickedKind, reply)
+        if (reply) setTarget(conversationId, undefined)
+        setPicked(null)
     }
 
     const isEdit = target?.mode === 'edit'
@@ -144,9 +118,9 @@ const Form = () => {
                 </div>
             )}
             <div className="flex w-full items-center gap-2 px-4 py-4 lg:gap-4">
-                <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={onPickImage} />
+                <input ref={fileRef} type="file" accept={MEDIA_ACCEPT} className="hidden" onChange={onPickFile} />
                 {!isEdit && (
-                    <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} aria-label={t("chat.sendImage")} className="disabled:opacity-50">
+                    <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} aria-label={t("chat.sendImage")} title={uploading ? t("chat.uploadBusy") : t("chat.sendImage")} className="disabled:opacity-50">
                         {uploading
                             ? <Loader2 size={30} className="text-sky-600 animate-spin" />
                             : <HiPhoto size={30} className="text-sky-600 cursor-pointer hover:text-sky-700 transition" />}
@@ -174,6 +148,7 @@ const Form = () => {
                     </button>
                 </form>
             </div>
+            <MediaPreviewDialog file={picked} kind={pickedKind} onCancel={() => setPicked(null)} onSend={confirmSend} />
         </div>
     )
 }

@@ -62,7 +62,7 @@ const Body = ({ initialMessages, initialHasMore }: Props) => {
       if (message.conversationId !== conversationId) return;
       if (message.senderId === myIdRef.current) {
         // Our own message echoed back: drop its optimistic copy, nothing to mark as seen.
-        useOutbox.getState().dropMatching(conversationId, message.body);
+        useOutbox.getState().dropMatching(conversationId, message);
       } else {
         markSeen(conversationId);
       }

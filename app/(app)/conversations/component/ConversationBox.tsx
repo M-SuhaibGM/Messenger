@@ -3,6 +3,7 @@ import { useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { formatDate } from "@/lib/dates";
+import { urlKind } from "@/lib/media";
 import useT from "@/hooks/useT";
 import { FullConversationType } from "@/types/index";
 import useOtherUser from "@/hooks/useOtherUser";
@@ -49,7 +50,7 @@ const ConversationBox = ({ data, selected }: Props) => {
             return t('chat.deletedShort')
         }
         if (lastMessage?.image) {
-            return t('conv.sentImage')
+            return urlKind(lastMessage.image) === 'video' ? t('conv.sentVideo') : t('conv.sentImage')
         }
         if (lastMessage?.body) {
             return lastMessage.body;

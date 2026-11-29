@@ -11,18 +11,18 @@ const LoadingModel = ({ label }: { label?: string }) => {
         <div
             role="status"
             aria-live="polite"
-            className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-b from-sky-50 via-white to-blue-50 dark:from-neutral-950 dark:via-neutral-950 dark:to-neutral-950"
+            className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background bg-gradient-to-b from-sky-50 via-background to-sky-100/60 dark:from-background dark:via-background dark:to-background"
         >
             <div className="relative flex h-32 w-32 items-center justify-center">
-                <span className="loader-ripple absolute h-20 w-20 rounded-full bg-sky-400/40" />
-                <span className="loader-ripple absolute h-20 w-20 rounded-full bg-sky-400/40 [animation-delay:1.1s]" />
+                <span className="loader-ripple absolute h-20 w-20 rounded-full bg-sky-400/30" />
+                <span className="loader-ripple absolute h-20 w-20 rounded-full bg-sky-400/30 [animation-delay:1.1s]" />
 
                 <div className="loader-float relative">
-                    <svg viewBox="0 0 64 64" className="h-20 w-20 drop-shadow-[0_10px_20px_rgba(2,132,199,0.35)]" aria-hidden>
+                    <svg viewBox="0 0 64 64" className="h-20 w-20 drop-shadow-[0_10px_20px_rgb(var(--accent-600,2_132_199)/0.35)]" aria-hidden>
                         <defs>
                             <linearGradient id="loader-bubble" x1="0" y1="0" x2="1" y2="1">
-                                <stop offset="0%" stopColor="#38bdf8" />
-                                <stop offset="100%" stopColor="#0369a1" />
+                                <stop offset="0%" stopColor="rgb(var(--accent-400, 56 189 248))" />
+                                <stop offset="100%" stopColor="rgb(var(--accent-700, 3 105 161))" />
                             </linearGradient>
                         </defs>
                         <path
@@ -38,11 +38,11 @@ const LoadingModel = ({ label }: { label?: string }) => {
                 </div>
             </div>
 
-            <p className="mt-4 text-base font-semibold tracking-tight text-sky-900">{label ?? t("loader.title")}</p>
-            <p className="mt-1 text-sm text-sky-700/70">{t("loader.sub")}</p>
+            <p className="mt-4 text-base font-semibold tracking-tight text-foreground">{label ?? t("loader.title")}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{t("loader.sub")}</p>
 
-            <div className="mt-6 h-1.5 w-48 overflow-hidden rounded-full bg-sky-100">
-                <div className="loader-bar h-full w-2/5 rounded-full bg-gradient-to-r from-sky-400 to-blue-600" />
+            <div className="mt-6 h-1.5 w-48 overflow-hidden rounded-full bg-sky-200/70 dark:bg-sky-100">
+                <div className="loader-bar h-full w-2/5 rounded-full bg-gradient-to-r from-sky-400 to-sky-600" />
             </div>
         </div>
     )
