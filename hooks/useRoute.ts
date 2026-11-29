@@ -2,27 +2,38 @@
 import { usePathname } from "next/navigation";
 import { useMemo } from "react";
 import { HiChat } from "react-icons/hi"
-import { HiUsers } from "react-icons/hi2"
+import { HiUserPlus, HiUsers } from "react-icons/hi2"
+import { useContacts } from "@/context/ContactsContext";
 import useConversation from "./useConversation";
 
 /** Main navigation items shown in the app rail. Add new sections here. */
 const useRoute = () => {
     const pathname = usePathname();
     const { conversationId } = useConversation();
+    const { pendingCount } = useContacts();
 
     const routes = useMemo(() => [
         {
             label: 'Chat',
             href: '/conversations',
             icons: HiChat,
-            active: pathname === '/conversations' || !!conversationId
+            active: pathname === '/conversations' || !!conversationId,
+            badge: 0,
         }, {
-            label: 'Users',
+            label: 'People',
             href: '/users',
             icons: HiUsers,
-            active: pathname === '/users'
+            active: pathname.startsWith('/users'),
+            badge: 0,
+        }, {
+            label: 'Invite',
+            href: '/invite',
+            icons: HiUserPlus,
+            active: pathname.startsWith('/invite'),
+            // Invites waiting for my answer.
+            badge: pendingCount,
         }
-    ], [pathname, conversationId])
+    ], [pathname, conversationId, pendingCount])
 
     return routes
 }

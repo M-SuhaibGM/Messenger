@@ -3,7 +3,7 @@ import clsx from "clsx"
 import { useDrawer } from "@/context/DrawerContext"
 import ConversationList from "@/app/(app)/conversations/component/ConversationList"
 import UserList from "@/app/(app)/users/components/UserList"
-import type { FullConversationType, User } from "@/types/index"
+import type { Contact, FullConversationType } from "@/types/index"
 import ProfileCard from "./ProfileCard"
 
 interface Props {
@@ -11,7 +11,7 @@ interface Props {
     /** On small screens the list is a full-screen page (only on /conversations and /users). */
     mobileVisible: boolean
     conversations: FullConversationType[]
-    users: User[]
+    users: Contact[]
 }
 
 /**

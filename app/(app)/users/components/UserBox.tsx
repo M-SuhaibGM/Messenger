@@ -1,47 +1,34 @@
 "use client"
-import { User } from "@/types/index"
-import { useRouter } from "next/navigation"
-import { useCallback, useState } from "react"
-import { conversationsApi, getErrorMessage } from "@/lib/api"
-import toast from "react-hot-toast"
+import Link from "next/link"
+import { useParams } from "next/navigation"
+import clsx from "clsx"
+import { Contact } from "@/types/index"
 import Avataar from "@/components/ui/Avataar"
-import LoadingModel from "@/components/ui/LoadingModel"
+
 interface Props {
-    data: User
+    data: Contact
 }
 
+/** One row in People. Clicking it opens that person's details page. */
 const UserBox = ({ data }: Props) => {
-    const router = useRouter();
-    const [isLoading, setisLoading] = useState(false)
+    const params = useParams<{ userId?: string }>()
+    const selected = params?.userId === data.id
 
-    const handleClick = useCallback(() => {
-        setisLoading(true)
-        conversationsApi.createDirect(data.id)
-            .then((conversation) => {
-                router.push(`/conversations/${conversation.id}`)
-            })
-            .catch((error: unknown) => toast.error(getErrorMessage(error)))
-            .finally(() => setisLoading(false))
-    }, [data.id, router])
     return (
-        <>
-            {isLoading && <LoadingModel />}
-
-            <div onClick={handleClick}
-                className="w-full relative flex items-center space-x-3 bg-white p-3 hover:bg-neutral-100 rounded-lg transition cursor-pointer">
-                <Avataar user={data} />
-                <div className="min-w-0 flex-1">
-                    <div className="focus:outline-none">
-                        <div className="flex justify-between items-center mb-1">
-                            <p className="text-sm font-medium text-gray-900">
-                                {data.name}
-                            </p>
-                        </div>
-                    </div>
-                </div>
+        <Link
+            href={`/users/${data.id}`}
+            aria-current={selected ? "page" : undefined}
+            className={clsx(
+                "relative flex w-full items-center space-x-3 rounded-lg p-3 transition hover:bg-neutral-100",
+                selected ? "bg-neutral-100" : "bg-white",
+            )}
+        >
+            <Avataar user={data} />
+            <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-gray-900">{data.name}</p>
+                <p className="truncate text-xs text-gray-500">{data.role || data.email}</p>
             </div>
-
-        </>
+        </Link>
     )
 }
 

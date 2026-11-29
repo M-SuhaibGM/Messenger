@@ -32,7 +32,7 @@ const DesktopSidebar = () => {
         </button>
         <ul role="list" className="flex flex-col items-center space-y-1">
           {routes.map((item) => (
-            <DisktopItem key={item.href} href={item.href} label={item.label} icon={item.icons} active={item.active} />
+            <DisktopItem key={item.href} href={item.href} label={item.label} icon={item.icons} active={item.active} badge={item.badge} />
           ))}
         </ul>
       </nav>

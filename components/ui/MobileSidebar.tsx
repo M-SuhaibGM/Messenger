@@ -20,7 +20,7 @@ const MobileSidebar = () => {
     return (
         <div className="fixed justify-between w-full bottom-0 z-40 flex items-center bg-white border-t-[1px] lg:hidden" >
             {routes.map((item) => (
-                <MobileItem key={item.href} href={item.href} label={item.label} icon={item.icons} active={item.active} />
+                <MobileItem key={item.href} href={item.href} label={item.label} icon={item.icons} active={item.active} badge={item.badge} />
             ))}
             {user && (
                 <Link

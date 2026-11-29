@@ -1,6 +1,6 @@
 import axios, { AxiosError, AxiosRequestConfig } from 'axios'
 import { tokenStore } from './tokenStore'
-import type { AuthResponse, FullConversationType, FullMessageType, User } from '@/types/index'
+import type { AuthResponse, Contact, FullConversationType, FullMessageType, Invite, InviteLists, User } from '@/types/index'
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000').replace(/\/$/, '')
 
@@ -109,8 +109,22 @@ export const authApi = {
 }
 
 export const usersApi = {
-    list: () => data(http.get<User[]>('/users')),
-    updateMe: (body: { name?: string; image?: string }) => data(http.patch<User>('/users/me', body)),
+    /** My invite list (people whose invite was accepted). */
+    list: () => data(http.get<Contact[]>('/users')),
+    updateMe: (body: { name?: string; image?: string; username?: string; role?: string | null; phone?: string | null }) =>
+        data(http.patch<User>('/users/me', body)),
+    usernameAvailable: (username: string) =>
+        data(http.get<{ available: boolean; reason?: string }>('/users/username-available', { params: { username } })),
+    /** Permanently deletes the signed-in account. */
+    removeMe: () => data(http.delete<{ ok: true }>('/users/me')),
+}
+
+export const invitesApi = {
+    list: () => data(http.get<InviteLists>('/invites')),
+    send: (email: string) => data(http.post<Invite>('/invites', { email })),
+    accept: (id: string) => data(http.post<Invite>(`/invites/${id}/accept`)),
+    /** Decline (received) or cancel (sent) a pending invite. */
+    remove: (id: string) => data(http.delete<{ ok: true }>(`/invites/${id}`)),
 }
 
 export const conversationsApi = {
