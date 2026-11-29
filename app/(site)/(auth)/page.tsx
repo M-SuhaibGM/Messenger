@@ -7,7 +7,6 @@ import toast from "react-hot-toast"
 import { useAuth } from "@/context/AuthContext"
 import { getErrorMessage } from "@/lib/api"
 import { rules } from "@/lib/validation"
-import AuthLayout from "@/components/ui/AuthLayout"
 import AuthField from "@/components/ui/AuthField"
 import PrimaryButton from "@/components/ui/PrimaryButton"
 import GoogleSignIn from "@/components/ui/GoogleSignIn"
@@ -37,10 +36,7 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthLayout
-      title={<>A place for <span className="text-[#0866ff]">meaningful conversations</span></>}
-      subtitle="Sign in to chat with your friends and family in real time."
-    >
+    <>
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
         <AuthField label="Email" type="email" autoComplete="email" placeholder="Email address" error={errors.email?.message} {...register("email", rules.email)} />
         <AuthField label="Password" type="password" autoComplete="current-password" placeholder="Password" error={errors.password?.message} {...register("password", rules.loginPassword)} />
@@ -58,6 +54,6 @@ export default function LoginPage() {
       <p className="mt-6 text-sm text-gray-600">
         Don&apos;t have an account? <Link href="/register" className="font-semibold text-[#0866ff] hover:underline">Create one</Link>
       </p>
-    </AuthLayout>
+    </>
   )
 }

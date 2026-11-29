@@ -7,7 +7,15 @@ const nextConfig = {
             // Google profile pictures
             { protocol: "https", hostname: "lh3.googleusercontent.com" },
         ]
-    }
+    },
+    // Private, logged-in areas must never be indexed.
+    async headers() {
+        const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]
+        return [
+            { source: "/conversations/:path*", headers: noindex },
+            { source: "/users/:path*", headers: noindex },
+        ]
+    },
 };
 
 export default nextConfig;

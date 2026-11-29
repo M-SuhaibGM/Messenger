@@ -33,7 +33,7 @@ export default function ForgotPasswordPage() {
     >
       {sentTo ? (
         <div className="rounded-xl bg-blue-50 p-4 text-sm text-gray-700" role="status">
-          If an account exists for <b>{sentTo}</b>, a reset link is on its way. Check your inbox (and spam folder). The link expires in 30 minutes.
+          A reset link is on its way to <b>{sentTo}</b>. Check your inbox (and spam folder). The link expires in 30 minutes.
         </div>
       ) : (
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
