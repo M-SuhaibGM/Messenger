@@ -1,43 +1,29 @@
 "use client"
-import {  usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useMemo } from "react";
-import {HiChat} from "react-icons/hi"
-import {HiArrowLeftOnRectangle,HiUsers} from "react-icons/hi2"
+import { HiChat } from "react-icons/hi"
+import { HiUsers } from "react-icons/hi2"
 import useConversation from "./useConversation";
-import { useAuth } from "@/context/AuthContext";
 
-
-
-
+/** Main navigation items shown in the app rail. Add new sections here. */
 const useRoute = () => {
-    const pathname=usePathname();
+    const pathname = usePathname();
+    const { conversationId } = useConversation();
 
-    const {conversationId}=useConversation();
-    const {logout}=useAuth();
-
-    const routes=useMemo(() => [
+    const routes = useMemo(() => [
         {
-            label:'Chat',
-            href:'/conversations',
-            icons:HiChat,
-            active:pathname==='/conversations' || !!conversationId
-        },{
-
-            label:'Users',
-            href:'/users',
-            icons:HiUsers,
-            active:pathname==='/users'
+            label: 'Chat',
+            href: '/conversations',
+            icons: HiChat,
+            active: pathname === '/conversations' || !!conversationId
         }, {
-            label:'Logout',
-            href:'#',
-            onClick:() => logout(),
-            icons:HiArrowLeftOnRectangle
+            label: 'Users',
+            href: '/users',
+            icons: HiUsers,
+            active: pathname === '/users'
         }
-    ],[pathname,conversationId,logout])
-  
+    ], [pathname, conversationId])
+
     return routes
 }
 export default useRoute
-
-
-

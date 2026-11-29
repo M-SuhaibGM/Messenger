@@ -14,6 +14,7 @@ const nextConfig = {
         return [
             { source: "/conversations/:path*", headers: noindex },
             { source: "/users/:path*", headers: noindex },
+            { source: "/profile/:path*", headers: noindex },
         ]
     },
 };
