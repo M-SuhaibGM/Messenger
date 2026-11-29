@@ -1,6 +1,6 @@
 "use client"
-import { ClipLoader } from "react-spinners";
 import EmpityState from "@/components/ui/EmpityState";
+import ConversationViewSkeleton from "@/components/skeletons/ConversationViewSkeleton";
 import { useAuth } from "@/context/AuthContext";
 import useConversation from "@/hooks/useConversation";
 import useFetch from "@/hooks/useFetch";
@@ -17,29 +17,21 @@ const ConversationView = ({ conversationId }: { conversationId: string }) => {
 
     if (error) {
         return (
-            <div className="lg:pl-80 h-full">
-                <div className="h-full">
-                    <EmpityState />
-                </div>
+            <div className="h-full">
+                <EmpityState />
             </div>
         )
     }
 
     if (!conversation || !page || !user) {
-        return (
-            <div className="lg:pl-80 h-full flex items-center justify-center">
-                <ClipLoader size={32} color="#0284C7" />
-            </div>
-        )
+        return <ConversationViewSkeleton />
     }
 
     return (
-        <div className="lg:pl-80 h-full">
-            <div className="h-full flex flex-col">
-                <Header conversation={conversation} user={user} />
-                <Body initialMessages={page.messages} initialHasMore={page.hasMore} />
-                <Form />
-            </div>
+        <div className="h-full flex flex-col">
+            <Header conversation={conversation} user={user} />
+            <Body initialMessages={page.messages} initialHasMore={page.hasMore} />
+            <Form />
         </div>
     )
 }

@@ -4,6 +4,7 @@ import toast from "react-hot-toast"
 import { format } from "date-fns"
 import { HiArrowLeftOnRectangle, HiCamera } from "react-icons/hi2"
 import { Loader2 } from "lucide-react"
+import ProfileSkeleton from "@/components/skeletons/ProfileSkeleton"
 import { Avatar, AvatarImage } from "@/components/ui/avatar"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -20,7 +21,7 @@ const ProfilePage = () => {
     const [uploading, setUploading] = useState(false)
     const [saving, setSaving] = useState(false)
 
-    if (!user) return null
+    if (!user) return <ProfileSkeleton />
 
     const dirty = name.trim() !== (user.name ?? "")
 

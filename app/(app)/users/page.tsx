@@ -7,7 +7,7 @@ const Page = () => {
     const firstName = user?.name?.trim().split(/\s+/)[0]
 
     return (
-        <div className="hidden lg:block lg:pl-80 h-full">
+        <div className="hidden lg:block h-full">
             <div className="h-full flex items-center justify-center bg-gradient-to-b from-sky-50 to-gray-100 px-8">
                 <div className="flex max-w-md flex-col items-center text-center">
                     <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 text-white shadow-lg shadow-sky-500/30">

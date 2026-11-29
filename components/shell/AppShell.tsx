@@ -1,0 +1,59 @@
+"use client"
+import { ReactNode, useEffect } from "react"
+import { usePathname } from "next/navigation"
+import clsx from "clsx"
+import toast from "react-hot-toast"
+import DesktopSidebar from "@/components/ui/DesktopSidebar"
+import LoadingModel from "@/components/ui/LoadingModel"
+import MobileSidebar from "@/components/ui/MobileSidebar"
+import { DrawerProvider } from "@/context/DrawerContext"
+import useFetch from "@/hooks/useFetch"
+import { conversationsApi, getErrorMessage, usersApi } from "@/lib/api"
+import SidePanel from "./SidePanel"
+
+/**
+ * Persistent layout for every signed-in page: app rail + collapsible side drawer + page content.
+ * It lives in the `(app)` route-group layout, so it is NOT remounted when you change page; only
+ * `children` changes. The animated loader shows once (refresh / right after login) while the
+ * lists load, and each page shows its own skeleton while its data loads.
+ */
+const AppShell = ({ children }: { children: ReactNode }) => {
+    const pathname = usePathname()
+
+    // Both requests run in parallel.
+    const { data: conversations, error: conversationsError, loading: conversationsLoading } = useFetch(conversationsApi.list)
+    const { data: users, error: usersError, loading: usersLoading } = useFetch(usersApi.list)
+
+    useEffect(() => {
+        if (conversationsError) toast.error(getErrorMessage(conversationsError, "Could not load conversations"))
+    }, [conversationsError])
+    useEffect(() => {
+        if (usersError) toast.error(getErrorMessage(usersError, "Could not load users"))
+    }, [usersError])
+
+    if (conversationsLoading || usersLoading) return <LoadingModel />
+
+    const kind = pathname.startsWith("/users") ? "users" : "conversations"
+    // On phones the list is its own screen; everywhere else the page content takes over.
+    const mobileList = pathname === "/conversations" || pathname === "/users"
+
+    return (
+        <DrawerProvider>
+            <div className="flex h-full">
+                <DesktopSidebar />
+                <SidePanel
+                    kind={kind}
+                    mobileVisible={mobileList}
+                    conversations={conversations ?? []}
+                    users={users ?? []}
+                />
+                <main className={clsx("h-full min-w-0 flex-1", mobileList ? "hidden lg:block" : "block")}>
+                    {children}
+                </main>
+            </div>
+            <MobileSidebar />
+        </DrawerProvider>
+    )
+}
+
+export default AppShell

@@ -1,7 +1,6 @@
 "use client"
 import useConversation from "@/hooks/useConversation";
 import { FullConversationType, FullMessageType, User } from "@/types/index";
-import clsx from "clsx";
 import { MdOutlineGroupAdd } from "react-icons/md"
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -12,6 +11,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import GroupModel from "./GroupModel";
 import { getSocket } from "@/lib/socket";
+import DrawerToggle from "@/components/shell/DrawerToggle";
 
 interface Props {
     initialItems: FullConversationType[];
@@ -23,7 +23,7 @@ const ConversationList = ({ initialItems, user }: Props) => {
     const [open, setopen] = useState(false)
     const router = useRouter();
 
-    const { conversationId, isOpen } = useConversation()
+    const { conversationId } = useConversation()
 
     useEffect(() => {
         const socket = getSocket();
@@ -74,28 +74,29 @@ const ConversationList = ({ initialItems, user }: Props) => {
     }, [conversationId, router])
 
     return (
-        <>
-            <AlertDialog open={open} onOpenChange={setopen} >
-                <GroupModel users={user} setOpen={setopen} />
-                <aside className={clsx("fixed inset-y-0 pb-20 lg:pb-8 lg:left-20 lg:w-80 lg:block overflow-y-auto border-r border-gray-200  ", isOpen ? "hidden" : "block w-full left-0")}>
-                    <div className="px-5">
-                        <div className="flex justify-between mb-4 items-center">
-                            <div className="text-2xl font-bold text-neutral-800 ">
-                                Messages
-                            </div>
-                            <AlertDialogTrigger>
-                                <div className="rounded-full p-2 bg-gray-100 text-gray-600 cursor-pointer hover:opacity-75 transition" >
-                                    <MdOutlineGroupAdd size={20} />
-                                </div>
-                            </AlertDialogTrigger>
-                        </div>
-                        {items.map((item) => (
-                            <ConversationBox key={item.id} data={item} selected={conversationId === item.id} />
-                        ))}
+        <AlertDialog open={open} onOpenChange={setopen} >
+            <GroupModel users={user} setOpen={setopen} />
+            <div className="flex h-full flex-col">
+                <div className="flex items-center justify-between gap-2 px-5 pb-4 pt-4">
+                    <div className="text-2xl font-bold text-neutral-800">
+                        Messages
                     </div>
-                </aside>
-            </AlertDialog >
-        </>
+                    <div className="flex items-center gap-1">
+                        <AlertDialogTrigger>
+                            <div className="rounded-full p-2 bg-gray-100 text-gray-600 cursor-pointer hover:opacity-75 transition" >
+                                <MdOutlineGroupAdd size={20} />
+                            </div>
+                        </AlertDialogTrigger>
+                        <DrawerToggle />
+                    </div>
+                </div>
+                <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-20 lg:pb-4">
+                    {items.map((item) => (
+                        <ConversationBox key={item.id} data={item} selected={conversationId === item.id} />
+                    ))}
+                </div>
+            </div>
+        </AlertDialog >
     )
 }
 
