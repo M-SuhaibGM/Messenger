@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import toast from "react-hot-toast";
-import { AlertCircle, Ban, Check, ChevronDown, Clock, Copy, Pencil, Reply, RotateCw, SmilePlus, Trash2 } from "lucide-react";
+import { AlertCircle, Ban, Check, ChevronDown, Clock, Copy, Pencil, Plus, Reply, RotateCw, SmilePlus, Trash2 } from "lucide-react";
 import Avataar from "@/components/ui/Avataar";
 import { ChatBubble } from "@/components/ui/chat-bubble";
 import {
@@ -26,6 +26,7 @@ import { urlKind } from "@/lib/media";
 import useOutbox from "@/hooks/useOutbox";
 import MediaBubble from "./MediaBubble";
 import MediaViewer from "./MediaViewer";
+import EmojiPickerDialog from "./EmojiPickerDialog";
 import useT from "@/hooks/useT";
 import useComposer from "@/hooks/useComposer";
 import { useAuth } from "@/context/AuthContext";
@@ -53,6 +54,7 @@ const MessageBox = ({ isLast, data, flash, onJump }: Props) => {
 
     const [menuOpen, setMenuOpen] = useState(false);
     const [emojiOpen, setEmojiOpen] = useState(false);
+    const [pickerOpen, setPickerOpen] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [viewerOpen, setViewerOpen] = useState(false);
     const [dx, setDx] = useState(0);
@@ -114,6 +116,16 @@ const MessageBox = ({ isLast, data, flash, onJump }: Props) => {
                 if (inflight.current === 0) setPendingReaction(null); // roll back
                 toast.error(error.message || t('chat.reactionFailed'));
             });
+    };
+    // Close the menu first, then open the full picker (opening a dialog while a menu closes can leave the page unclickable).
+    const openPicker = () => {
+        setMenuOpen(false);
+        setEmojiOpen(false);
+        setTimeout(() => setPickerOpen(true), 0);
+    };
+    const pick = (emoji: string) => {
+        setPickerOpen(false);
+        react(emoji);
     };
     const copy = () => {
         if (!data.body) return;
@@ -179,6 +191,15 @@ const MessageBox = ({ isLast, data, flash, onJump }: Props) => {
                     {emoji}
                 </button>
             ))}
+            <button
+                type="button"
+                onClick={openPicker}
+                aria-label={t('chat.moreReactions')}
+                title={t('chat.moreReactions')}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-600 transition hover:scale-110 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+                <Plus className="h-5 w-5" />
+            </button>
         </div>
     );
 
@@ -304,7 +325,7 @@ const MessageBox = ({ isLast, data, flash, onJump }: Props) => {
                                     )}
                                 </ChatBubble>
 
-                                <DropdownMenuContent align={isOwn ? 'end' : 'start'} className="w-56">
+                                <DropdownMenuContent align={isOwn ? 'end' : 'start'} className="w-auto min-w-56">
                                     <div className="px-1 pb-1 pt-0.5">{emojiRow}</div>
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem onSelect={reply}><Reply className="rtl-flip" />{t('chat.reply')}</DropdownMenuItem>
@@ -366,6 +387,8 @@ const MessageBox = ({ isLast, data, flash, onJump }: Props) => {
             {data.image && mediaKind && viewerOpen && (
                 <MediaViewer url={data.image} kind={mediaKind} open={viewerOpen} onClose={() => setViewerOpen(false)} />
             )}
+
+            {canAct && <EmojiPickerDialog open={pickerOpen} onOpenChange={setPickerOpen} selected={myReaction} onPick={pick} />}
 
             <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
                 <AlertDialogContent>
