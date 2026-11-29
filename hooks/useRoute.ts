@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { HiChat } from "react-icons/hi"
 import { HiCog6Tooth, HiUserGroup, HiUserPlus, HiUsers } from "react-icons/hi2"
 import { useContacts } from "@/context/ContactsContext";
+import { useConversations } from "@/context/ConversationsContext";
 import useConversation from "./useConversation";
 import useT from "./useT";
 
@@ -12,6 +13,7 @@ const useRoute = () => {
     const pathname = usePathname();
     const { conversationId } = useConversation();
     const { pendingCount } = useContacts();
+    const { unreadChats, unreadGroups } = useConversations();
     const t = useT();
 
     const routes = useMemo(() => [
@@ -20,13 +22,14 @@ const useRoute = () => {
             href: '/conversations',
             icons: HiChat,
             active: pathname === '/conversations' || (!!conversationId && pathname.startsWith('/conversations')),
-            badge: 0,
+            // Chats with a message I have not seen yet; it drops as soon as I open that chat.
+            badge: unreadChats,
         }, {
             label: t('nav.groups'),
             href: '/groups',
             icons: HiUserGroup,
             active: pathname.startsWith('/groups'),
-            badge: 0,
+            badge: unreadGroups,
         }, {
             label: t('nav.people'),
             href: '/users',
@@ -47,7 +50,7 @@ const useRoute = () => {
             active: pathname.startsWith('/settings'),
             badge: 0,
         }
-    ], [pathname, conversationId, pendingCount, t])
+    ], [pathname, conversationId, pendingCount, unreadChats, unreadGroups, t])
 
     return routes
 }

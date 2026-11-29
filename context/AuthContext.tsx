@@ -6,6 +6,7 @@ import { AUTH_LOGOUT_EVENT, authApi, refreshSession } from "@/lib/api"
 import { tokenStore } from "@/lib/tokenStore"
 import { t } from "@/lib/i18n"
 import { connectSocket, disconnectSocket } from "@/lib/socket"
+import { forgetPushOnServer } from "@/lib/notifications"
 import type { AuthResponse, User } from "@/types/index"
 
 type Status = "loading" | "authenticated" | "unauthenticated"
@@ -94,6 +95,8 @@ const Provider = ({ children }: { children: ReactNode }) => {
 
     const logout = useCallback(async () => {
         const refreshToken = tokenStore.getRefresh()
+        // While the token still works: stop this browser receiving this account's notifications.
+        await forgetPushOnServer()
         endSession()
         await authApi.logout(refreshToken)
     }, [endSession])

@@ -1,6 +1,6 @@
 "use client"
 import Link from "next/link"
-import { ChevronRight, Languages, Palette, ShieldCheck, UsersRound } from "lucide-react"
+import { Bell, ChevronRight, Languages, Palette, ShieldCheck, UsersRound } from "lucide-react"
 import DrawerToggle from "@/components/shell/DrawerToggle"
 import { Avatar, AvatarImage } from "@/components/ui/avatar"
 import { useAuth } from "@/context/AuthContext"
@@ -41,6 +41,9 @@ const SettingsPanel = () => {
 
                 <button type="button" onClick={() => jumpTo("appearance")} className={rowClass}>
                     <Palette className="h-4 w-4 text-gray-500" /> {t("settings.menu.appearance")}
+                </button>
+                <button type="button" onClick={() => jumpTo("notifications")} className={rowClass}>
+                    <Bell className="h-4 w-4 text-gray-500" /> {t("settings.menu.notifications")}
                 </button>
                 <button type="button" onClick={() => jumpTo("language")} className={rowClass}>
                     <Languages className="h-4 w-4 text-gray-500" /> {t("settings.menu.language")}

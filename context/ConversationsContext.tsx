@@ -3,13 +3,19 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 import { useRouter } from "next/navigation"
 import useConversation from "@/hooks/useConversation"
 import { getSocket } from "@/lib/socket"
-import type { FullConversationType, FullMessageType } from "@/types/index"
+import { useAuth } from "@/context/AuthContext"
+import { isUnread } from "@/lib/chat"
+import type { FullConversationType, FullMessageType, ReactionActivity } from "@/types/index"
 
 interface ConversationsContextValue {
     /** One-to-one chats, newest activity first. */
     chats: FullConversationType[]
     /** Group chats, newest activity first. */
     groups: FullConversationType[]
+    /** How many one-to-one chats have a message I have not seen (shown on the Chats icon). */
+    unreadChats: number
+    /** How many groups have a message I have not seen (shown on the Groups icon). */
+    unreadGroups: number
     /** Put a conversation at the top right away (ignored if it is already there). */
     addConversation: (conversation: FullConversationType) => void
 }
@@ -27,6 +33,7 @@ export const ConversationsProvider = ({ initialItems, children }: { initialItems
     const [items, setItems] = useState(initialItems)
     const router = useRouter()
     const { conversationId } = useConversation()
+    const { user } = useAuth()
 
     // The socket handlers need the latest list without re-subscribing on every change.
     const itemsRef = useRef(items)
@@ -60,6 +67,15 @@ export const ConversationsProvider = ({ initialItems, children }: { initialItems
                     : c
             ))
         }
+        // Someone reacted (or removed their reaction): show it in that chat's preview and move the chat up.
+        const reactionHandler = (payload: { conversationId: string; lastReaction: ReactionActivity | null; lastMessageAt?: string }) => {
+            setItems((current) => {
+                const index = current.findIndex((c) => c.id === payload.conversationId)
+                if (index === -1) return current
+                const updated = { ...current[index], lastReaction: payload.lastReaction, ...(payload.lastMessageAt && { lastMessageAt: payload.lastMessageAt }) }
+                return payload.lastReaction ? [updated, ...current.filter((_, i) => i !== index)] : current.map((c, i) => (i === index ? updated : c))
+            })
+        }
         const removeHandler = ({ id }: { id: string }) => {
             const removed = itemsRef.current.find((c) => c.id === id)
             setItems((current) => current.filter((c) => c.id !== id))
@@ -71,23 +87,29 @@ export const ConversationsProvider = ({ initialItems, children }: { initialItems
         socket.on("message:new", messageHandler)
         socket.on("message:update", updateHandler)
         socket.on("conversation:remove", removeHandler)
+        socket.on("conversation:reaction", reactionHandler)
 
         return () => {
             socket.off("conversation:new", newHandler)
             socket.off("message:new", messageHandler)
             socket.off("message:update", updateHandler)
             socket.off("conversation:remove", removeHandler)
+            socket.off("conversation:reaction", reactionHandler)
         }
     }, [addConversation, conversationId, router])
 
-    const value = useMemo(
-        () => ({
-            chats: items.filter((c) => !c.isGroup),
-            groups: items.filter((c) => c.isGroup),
+    const myId = user?.id
+    const value = useMemo(() => {
+        const chats = items.filter((c) => !c.isGroup)
+        const groups = items.filter((c) => c.isGroup)
+        return {
+            chats,
+            groups,
+            unreadChats: chats.filter((c) => isUnread(c, myId)).length,
+            unreadGroups: groups.filter((c) => isUnread(c, myId)).length,
             addConversation,
-        }),
-        [items, addConversation],
-    )
+        }
+    }, [items, addConversation, myId])
 
     return <ConversationsContext.Provider value={value}>{children}</ConversationsContext.Provider>
 }

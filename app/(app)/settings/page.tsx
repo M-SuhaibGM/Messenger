@@ -7,6 +7,7 @@ import useT from "@/hooks/useT"
 import AppearanceSection from "./components/AppearanceSection"
 import ContactsSection from "./components/ContactsSection"
 import LanguageSection from "./components/LanguageSection"
+import NotificationsSection from "./components/NotificationsSection"
 import PasswordSection from "./components/PasswordSection"
 
 const SettingsPage = () => {
@@ -39,6 +40,7 @@ const SettingsPage = () => {
                 </Link>
 
                 <AppearanceSection />
+                <NotificationsSection />
                 <LanguageSection />
                 <PasswordSection />
                 <ContactsSection />

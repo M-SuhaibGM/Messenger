@@ -2,6 +2,9 @@ import { accentVars, DEFAULT_ACCENT, HEX_RE } from "./theme"
 
 export type ThemeMode = "light" | "dark" | "custom"
 export type Lang = "en" | "ur"
+export type Tone = "chime" | "pop" | "bell"
+
+export const TONES: Tone[] = ["chime", "pop", "bell"]
 
 export interface Prefs {
     theme: ThemeMode
@@ -10,11 +13,20 @@ export interface Prefs {
     /** Light or dark surfaces for the "custom" theme. */
     customBase: "light" | "dark"
     lang: Lang
+    /** Show notifications on this device (needs the browser's permission). */
+    notify: boolean
+    /** Show the message text in notifications (off: just "New message"). */
+    preview: boolean
+    /** Play a sound when a message arrives while the app is open. */
+    sound: boolean
+    tone: Tone
+    /** 0 to 1 */
+    volume: number
 }
 
 export const STORAGE_KEY = "messenger:prefs"
 
-export const DEFAULT_PREFS: Prefs = { theme: "light", accent: DEFAULT_ACCENT, customBase: "light", lang: "en" }
+export const DEFAULT_PREFS: Prefs = { theme: "light", accent: DEFAULT_ACCENT, customBase: "light", lang: "en", notify: false, preview: true, sound: true, tone: "chime", volume: 0.7 }
 
 export const LANGS: { id: Lang; label: string }[] = [
     { id: "en", label: "English" },
@@ -33,6 +45,11 @@ const sanitize = (raw: unknown): Prefs => {
         accent: typeof p.accent === "string" && HEX_RE.test(p.accent) ? p.accent : DEFAULT_ACCENT,
         customBase: p.customBase === "dark" ? "dark" : "light",
         lang: p.lang === "ur" ? "ur" : "en",
+        notify: p.notify === true,
+        preview: p.preview !== false,
+        sound: p.sound !== false,
+        tone: TONES.includes(p.tone as Tone) ? (p.tone as Tone) : "chime",
+        volume: typeof p.volume === "number" && p.volume >= 0 && p.volume <= 1 ? p.volume : 0.7,
     }
 }
 

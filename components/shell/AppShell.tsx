@@ -12,6 +12,7 @@ import { DrawerProvider } from "@/context/DrawerContext"
 import useFetch from "@/hooks/useFetch"
 import { t } from "@/lib/i18n"
 import { conversationsApi, getErrorMessage } from "@/lib/api"
+import MessageAlerts from "./MessageAlerts"
 import SidePanel from "./SidePanel"
 
 /**
@@ -40,6 +41,7 @@ const Shell = ({ children }: { children: ReactNode }) => {
     return (
         <ConversationsProvider initialItems={conversations ?? []}>
         <DrawerProvider>
+            <MessageAlerts />
             <div className="flex h-full">
                 <DesktopSidebar />
                 <SidePanel

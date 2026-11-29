@@ -180,3 +180,11 @@ export const uploadApi = {
         return res.data
     },
 }
+
+export const pushApi = {
+    /** The server's public Web Push key. `enabled` is false when the server has no VAPID keys. */
+    key: () => data(http.get<{ enabled: boolean; publicKey: string | null }>('/push/key')),
+    subscribe: (body: { endpoint: string; keys: { p256dh: string; auth: string }; preview: boolean }) =>
+        data(http.post<{ ok: true }>('/push/subscribe', body)),
+    unsubscribe: (endpoint: string) => data(http.post<{ ok: true }>('/push/unsubscribe', { endpoint })),
+}

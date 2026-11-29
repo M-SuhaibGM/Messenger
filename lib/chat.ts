@@ -1,4 +1,4 @@
-import type { FullMessageType, ReplyPreview } from '@/types/index'
+import type { FullConversationType, FullMessageType, ReplyPreview } from '@/types/index'
 import type { Key } from '@/lib/i18n'
 import { urlKind } from '@/lib/media'
 
@@ -23,3 +23,17 @@ export const toPreview = (m: FullMessageType): ReplyPreview => ({
 
 /** Messages that are still being sent (optimistic copies) cannot be replied to, reacted to, edited or deleted yet. */
 export const isTemp = (m: { id: string }) => m.id.startsWith('temp-')
+
+/** A chat has something new for me when its newest message is from someone else and I have not seen it yet. */
+export const isUnread = (conversation: FullConversationType, myId: string | undefined) => {
+    const last = conversation.messages?.[conversation.messages.length - 1]
+    return !!myId && !!last && last.senderId !== myId && !last.deletedAt && !(last.seenIds ?? []).includes(myId)
+}
+
+/** The reaction to show in the chat list: only when it is newer than the latest message (otherwise the message wins). */
+export const visibleReaction = (conversation: FullConversationType) => {
+    const reaction = conversation.lastReaction
+    if (!reaction) return null
+    const last = conversation.messages?.[conversation.messages.length - 1]
+    return !last || new Date(reaction.at).getTime() > new Date(last.createdAt).getTime() ? reaction : null
+}

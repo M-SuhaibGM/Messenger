@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { formatDate } from "@/lib/dates";
 import { urlKind } from "@/lib/media";
+import { isUnread, snippet, visibleReaction } from "@/lib/chat";
 import useT from "@/hooks/useT";
 import { FullConversationType } from "@/types/index";
 import useOtherUser from "@/hooks/useOtherUser";
@@ -34,18 +35,19 @@ const ConversationBox = ({ data, selected }: Props) => {
     }, [data.messages])
 
 
-    const hasSeen = useMemo(() => {
-        if (!lastMessage) {
-            return false
-        }
-        const seenArray = lastMessage.seen || [];
-        if (!me?.id) {
-            return false
-        }
-        return seenArray.some((user) => user.id === me.id)
-    }, [me?.id, lastMessage])
+    // A reaction newer than the last message is shown instead of it ("Ali reacted ❤️ to “hello”").
+    const reaction = visibleReaction(data)
+    const unread = isUnread(data, me?.id)
 
     const lastMessageText = useMemo(() => {
+        if (reaction) {
+            const text = snippet({ body: reaction.body, image: reaction.image, deletedAt: null }, t)
+            const mine = reaction.userId === me?.id
+            const name = data.users.find((u) => u.id === reaction.userId)?.name?.split(" ")[0] || ""
+            const vars = { emoji: reaction.emoji, text, name }
+            if (!text) return t(mine ? 'conv.reactedYouNoText' : 'conv.reactedNoText', vars)
+            return t(mine ? 'conv.reactedYou' : 'conv.reacted', vars)
+        }
         if (lastMessage?.deletedAt) {
             return t('chat.deletedShort')
         }
@@ -53,10 +55,14 @@ const ConversationBox = ({ data, selected }: Props) => {
             return urlKind(lastMessage.image) === 'video' ? t('conv.sentVideo') : t('conv.sentImage')
         }
         if (lastMessage?.body) {
-            return lastMessage.body;
+            // In a group, say who wrote it; in a 1:1 chat prefix only my own messages.
+            const mine = lastMessage.senderId === me?.id
+            return data.isGroup && !mine ? `${lastMessage.sender?.name?.split(" ")[0] ?? ""}: ${lastMessage.body}` : lastMessage.body
         }
         return t('conv.started')
-    }, [lastMessage, t])
+    }, [reaction, lastMessage, data.users, data.isGroup, me?.id, t])
+
+    const time = reaction?.at ?? lastMessage?.createdAt
     return (
         <div className={clsx("w-full relative flex items-center gap-3 hover:bg-neutral-100 rounded-lg transition cursor-pointer p-3", selected ? "bg-neutral-100" : "bg-white")} onClick={handleClick}>
             {data.isGroup ? (<AvatarGroup users={data.users} />) : (<Avataar user={otherUser} />)}
@@ -67,15 +73,18 @@ const ConversationBox = ({ data, selected }: Props) => {
                         <p className="text-sm font-medium text-gray-900">
                             {data.name || otherUser.name}
                         </p>
-                        {lastMessage?.createdAt && (
-                            <p className="text-xs text-gray-400 font-light">
-                                {formatDate(lastMessage.createdAt, 'p')}
+                        {time && (
+                            <p className={clsx("text-xs font-light", unread ? "text-sky-600" : "text-gray-400")}>
+                                {formatDate(time, 'p')}
                             </p>
                         )}
                     </div>
-                    <p className={clsx("truncate text-sm", hasSeen ? 'text-gray-500' : "text-black font-medium")}>
-                        {lastMessageText}
-                    </p>
+                    <div className="flex items-center gap-2">
+                        <p className={clsx("min-w-0 flex-1 truncate text-sm", unread ? "text-black font-medium" : "text-gray-500")}>
+                            {lastMessageText}
+                        </p>
+                        {unread && <span aria-label={t('conv.unread')} className="h-2.5 w-2.5 shrink-0 rounded-full bg-sky-500" />}
+                    </div>
                 </div>
             </div>
         </div>

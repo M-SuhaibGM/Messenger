@@ -91,6 +91,16 @@ export interface Message {
     senderId: string
 }
 
+/** The newest reaction of a chat, with a copy of the message it is on (shown in the chat list). */
+export interface ReactionActivity {
+    messageId: string
+    userId: string
+    emoji: string
+    at: string
+    body: string | null
+    image: string | null
+}
+
 export interface Conversation {
     id: string
     createdAt: string
@@ -99,6 +109,8 @@ export interface Conversation {
     Creater: string | null
     isGroup: boolean | null
     userIds: string[]
+    /** Null / missing when nobody reacted yet or the reaction was removed. */
+    lastReaction?: ReactionActivity | null
 }
 
 export type FullMessageType = Message & {
