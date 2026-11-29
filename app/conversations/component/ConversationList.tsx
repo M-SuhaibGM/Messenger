@@ -1,87 +1,82 @@
 "use client"
 import useConversation from "@/hooks/useConversation";
-import { FullConversationType } from "@/types/index";
+import { FullConversationType, FullMessageType, User } from "@/types/index";
 import clsx from "clsx";
 import { MdOutlineGroupAdd } from "react-icons/md"
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import ConversationBox from "./ConversationBox";
 import {
     AlertDialog,
     AlertDialogTrigger
 } from "@/components/ui/alert-dialog"
 import GroupModel from "./GroupModel";
-import { User } from "@prisma/client";
-import { useSession } from "next-auth/react";
-import { pusherClient } from "@/lib/Pusher";
-import { find, update } from "lodash";
+import { getSocket } from "@/lib/socket";
+
 interface Props {
     initialItems: FullConversationType[];
     user: User[];
-    currentUser:User
 }
 
-const ConversationList = ({ initialItems, user,currentUser }: Props) => {
-    const session = useSession()
+const ConversationList = ({ initialItems, user }: Props) => {
     const [items, setitems] = useState(initialItems);
     const [open, setopen] = useState(false)
     const router = useRouter();
 
     const { conversationId, isOpen } = useConversation()
-    const Pusherkey = useMemo(() => {
-        return session.data?.user?.email;
-    }, [session.data?.user?.email])
-
 
     useEffect(() => {
-        if (!Pusherkey) {
-            return;
-        }
-        pusherClient.subscribe(Pusherkey);
+        const socket = getSocket();
+        if (!socket) return;
+
         const newhandler = (conversation: FullConversationType) => {
             setitems((current) => {
-                if (find(current, { id: conversation.id })) {
+                if (current.some((c) => c.id === conversation.id)) {
                     return current;
                 }
                 return [conversation, ...current]
             })
-
         }
-        const updatehandler = (conversation: FullConversationType) => {
-            setitems((current) => current.map((currentConversation) => {
-                if (currentConversation.id === conversation.id) {
-                    return {
-                        ...currentConversation,
-                        messages: conversation.messages
-                    }
-                }
-                return currentConversation;
-            }))
-        }
-        const removehandler = (conversation: FullConversationType) => {
+        // New message: show it as the preview and move that conversation to the top.
+        const messagehandler = (message: FullMessageType) => {
             setitems((current) => {
-                return current.filter((currentConversation) => currentConversation.id !== conversation.id)
+                const index = current.findIndex((c) => c.id === message.conversationId)
+                if (index === -1) return current
+                const updated = { ...current[index], messages: [message], lastMessageAt: message.createdAt }
+                return [updated, ...current.filter((_, i) => i !== index)]
             })
-            if (conversationId === conversation.id) {
+        }
+        // "Seen" changed on a message: refresh the preview if it is the one being shown.
+        const updatehandler = (message: FullMessageType) => {
+            setitems((current) => current.map((c) =>
+                c.id === message.conversationId && c.messages[c.messages.length - 1]?.id === message.id
+                    ? { ...c, messages: [message] }
+                    : c
+            ))
+        }
+        const removehandler = ({ id }: { id: string }) => {
+            setitems((current) => current.filter((c) => c.id !== id))
+            if (conversationId === id) {
                 router.push('/conversations')
             }
         }
-        pusherClient.bind('conversation:new', newhandler)
-        pusherClient.bind('conversation:update', updatehandler)
-        pusherClient.bind('conversation:remove', removehandler)
-        
+        socket.on('conversation:new', newhandler)
+        socket.on('message:new', messagehandler)
+        socket.on('message:update', updatehandler)
+        socket.on('conversation:remove', removehandler)
+
         return () => {
-            pusherClient.unsubscribe(Pusherkey);
-            pusherClient.unbind('conversation:new', newhandler)
-            pusherClient.unbind('conversation:update', updatehandler)
-            pusherClient.unbind('conversation:remove', removehandler)
+            socket.off('conversation:new', newhandler)
+            socket.off('message:new', messagehandler)
+            socket.off('message:update', updatehandler)
+            socket.off('conversation:remove', removehandler)
         }
-    }, [Pusherkey, conversationId, router])
+    }, [conversationId, router])
 
     return (
         <>
             <AlertDialog open={open} onOpenChange={setopen} >
-                <GroupModel users={user} setOpen={setopen} user={currentUser} />
+                <GroupModel users={user} setOpen={setopen} />
                 <aside className={clsx("fixed inset-y-0 pb-20 lg:pb-8 lg:left-20 lg:w-80 lg:block overflow-y-auto border-r border-gray-200  ", isOpen ? "hidden" : "block w-full left-0")}>
                     <div className="px-5">
                         <div className="flex justify-between mb-4 items-center">

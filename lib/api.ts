@@ -1,0 +1,131 @@
+import axios, { AxiosError, AxiosRequestConfig } from 'axios'
+import { tokenStore } from './tokenStore'
+import type { AuthResponse, FullConversationType, FullMessageType, User } from '@/types/index'
+
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000').replace(/\/$/, '')
+
+declare module 'axios' {
+    interface AxiosRequestConfig {
+        /** Don't attach the token / don't try to refresh on 401 (used by auth endpoints). */
+        skipAuth?: boolean
+        _retried?: boolean
+    }
+}
+
+/**
+ * The single HTTP client for the whole app.
+ *  - prefixes every call with the backend URL
+ *  - attaches `Authorization: Bearer <accessToken>`
+ *  - on 401 transparently refreshes the token once (all concurrent requests share one refresh) and retries
+ *  - if the session cannot be refreshed, clears it and fires `auth:logout`
+ */
+const http = axios.create({
+    baseURL: `${API_URL}/api`,
+    timeout: 60_000, // generous: a sleeping free-tier backend can take a while to wake up
+})
+
+export const AUTH_LOGOUT_EVENT = 'auth:logout'
+
+// ---------- token refresh (single-flight) ----------
+let refreshing: Promise<AuthResponse | null> | null = null
+
+/** Exchanges the stored refresh token for a new pair. Resolves null if the session is gone. Rejects on network errors. */
+export function refreshSession(): Promise<AuthResponse | null> {
+    if (refreshing) return refreshing
+
+    const refreshToken = tokenStore.getRefresh()
+    if (!refreshToken) return Promise.resolve(null)
+
+    refreshing = http
+        .post<AuthResponse>('/auth/refresh', { refreshToken }, { skipAuth: true })
+        .then((res) => {
+            tokenStore.setAccess(res.data.accessToken)
+            tokenStore.setRefresh(res.data.refreshToken)
+            return res.data
+        })
+        .catch((err: AxiosError) => {
+            // 4xx = the server says this session is dead. Network/5xx = don't log the user out.
+            if (err.response && err.response.status < 500) {
+                tokenStore.clear()
+                window.dispatchEvent(new Event(AUTH_LOGOUT_EVENT))
+                return null
+            }
+            throw err
+        })
+        .finally(() => {
+            refreshing = null
+        })
+
+    return refreshing
+}
+
+http.interceptors.request.use((config) => {
+    const token = tokenStore.getAccess()
+    if (token && !config.skipAuth) config.headers.Authorization = `Bearer ${token}`
+    return config
+})
+
+http.interceptors.response.use(
+    (response) => response,
+    async (error: AxiosError) => {
+        const config = error.config as AxiosRequestConfig | undefined
+        if (error.response?.status === 401 && config && !config.skipAuth && !config._retried) {
+            config._retried = true
+            const session = await refreshSession()
+            if (session) {
+                config.headers = { ...config.headers, Authorization: `Bearer ${session.accessToken}` } as never
+                return http(config)
+            }
+        }
+        return Promise.reject(error)
+    },
+)
+
+/** Pull a human-readable message out of any thrown error. */
+export function getErrorMessage(error: unknown, fallback = 'Something went wrong. Please try again.') {
+    if (axios.isAxiosError(error)) {
+        if (error.response?.data?.message) return String(error.response.data.message)
+        if (!error.response) return 'Cannot reach the server. Please try again.'
+    }
+    return fallback
+}
+
+const data = <T,>(p: Promise<{ data: T }>) => p.then((r) => r.data)
+
+// ---------- endpoints ----------
+export const authApi = {
+    login: (body: { email: string; password: string }) =>
+        data(http.post<AuthResponse>('/auth/login', body, { skipAuth: true })),
+    register: (body: { name: string; email: string; password: string }) =>
+        data(http.post<AuthResponse>('/auth/register', body, { skipAuth: true })),
+    google: (credential: string) =>
+        data(http.post<AuthResponse>('/auth/google', { credential }, { skipAuth: true })),
+    logout: (refreshToken: string | null) =>
+        http.post('/auth/logout', { refreshToken }, { skipAuth: true }).catch(() => undefined),
+}
+
+export const usersApi = {
+    list: () => data(http.get<User[]>('/users')),
+    updateMe: (body: { name?: string; image?: string }) => data(http.patch<User>('/users/me', body)),
+}
+
+export const conversationsApi = {
+    list: () => data(http.get<FullConversationType[]>('/conversations')),
+    get: (id: string) => data(http.get<FullConversationType>(`/conversations/${id}`)),
+    createDirect: (userId: string) => data(http.post<FullConversationType>('/conversations', { userId })),
+    createGroup: (body: { name: string; members: string[] }) =>
+        data(http.post<FullConversationType>('/conversations', { isGroup: true, ...body })),
+    remove: (id: string) => data(http.delete<{ ok: true }>(`/conversations/${id}`)),
+    messages: (id: string, params?: { before?: string; limit?: number }) =>
+        data(http.get<{ messages: FullMessageType[]; hasMore: boolean }>(`/conversations/${id}/messages`, { params })),
+}
+
+export const uploadApi = {
+    /** Uploads an image to the backend (-> Cloudinary) and returns its public https URL. */
+    image: async (file: File) => {
+        const form = new FormData()
+        form.append('file', file)
+        const res = await http.post<{ url: string }>('/upload', form)
+        return res.data.url
+    },
+}

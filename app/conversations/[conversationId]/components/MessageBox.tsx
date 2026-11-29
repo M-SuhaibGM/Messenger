@@ -2,7 +2,7 @@ import Avataar from "@/components/ui/Avataar";
 import { FullMessageType } from "@/types/index"
 import clsx from "clsx";
 import { format } from "date-fns";
-import { useSession } from "next-auth/react";
+import { useAuth } from "@/context/AuthContext";
 import Image from "next/image";
 
 interface Props {
@@ -11,12 +11,13 @@ interface Props {
 }
 
 const MessageBox = ({ isLast, data }: Props) => {
-    const session = useSession();
-    const isOwn = data?.sender?.email === session?.data?.user?.email;
-    const seenList = (data?.seen || []).filter((user) => user.email !== data?.sender?.email).map((user) => user.name).join(', ');
+    const { user } = useAuth();
+    const isOwn = data?.senderId === user?.id;
+    const seenList = (data?.seen || []).filter((u) => u.id !== data?.senderId).map((u) => u.name).join(', ');
     const container = clsx(
         "flex gap-3 p-4",
         isOwn && "justify-end",
+        data.id.startsWith("temp-") && "opacity-60",
     );
 
     const avatar = clsx(

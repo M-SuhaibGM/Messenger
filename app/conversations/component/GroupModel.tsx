@@ -1,6 +1,6 @@
 "use client"
 import { useState } from "react";
-import axios from "axios";
+import { conversationsApi, getErrorMessage } from "@/lib/api";
 import { Loader2 } from "lucide-react";
 import {
     AlertDialogAction,
@@ -13,17 +13,16 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { User } from "@prisma/client";
+import { User } from "@/types/index";
 import { Badge } from "@/components/ui/badge";
 import toast from "react-hot-toast";
 
 interface Props {
     users: User[];
     setOpen: React.Dispatch<React.SetStateAction<any>>;
-    user: User
 }
 
-const GroupModel = ({ users, setOpen, user }: Props) => {
+const GroupModel = ({ users, setOpen }: Props) => {
     const [selectedUsers, setSelectedUsers] = useState<User[]>([]);
     const [groupName, setGroupName] = useState("");
     const [isLoading, setIsLoading] = useState(false);
@@ -51,26 +50,24 @@ const GroupModel = ({ users, setOpen, user }: Props) => {
             return;
         }
 
-        if (selectedUsers.length < 1) {
-            setError("Please select at least one user");
+        if (selectedUsers.length < 2) {
+            setError("Please select at least two users");
             return;
         }
 
         try {
             setIsLoading(true);
-            const group = await axios.post("/api/conversations", {
+            await conversationsApi.createGroup({
                 name: groupName,
-                isGroup: true,
-                Creater: user.name,
                 members: selectedUsers.map((user) => user.id),
             });
-            if (group.data.message === "group created") {
-                toast.success(`"${groupName}" Group created`)
-                setOpen(false);
-            }
+            toast.success(`"${groupName}" Group created`)
+            setSelectedUsers([]);
+            setGroupName("");
+            setOpen(false);
         }
         catch (err) {
-            toast.error("Failed to create group. Please try again.");
+            toast.error(getErrorMessage(err, "Failed to create group. Please try again."));
             console.error("Group creation error:", err);
         } finally {
             setIsLoading(false);

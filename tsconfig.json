@@ -22,5 +22,5 @@
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", "app/(platform)/layout.jsx", "app/(platform)/(clerk)/layout.jsx", "app/(platform)/(dashboard)/layout.jsx"],
-  "exclude": ["node_modules"]
+  "exclude": ["node_modules", "backend"]
 }

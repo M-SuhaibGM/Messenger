@@ -1,8 +1,7 @@
 "use client"
-import { Conversation, Message, User } from "@prisma/client";
 import { useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
+import { useAuth } from "@/context/AuthContext";
 import { format } from "date-fns"
 import { FullConversationType } from "@/types/index";
 import useOtherUser from "@/hooks/useOtherUser";
@@ -19,7 +18,7 @@ interface Props {
 const ConversationBox = ({ data, selected }: Props) => {
     const router = useRouter()
     const otherUser = useOtherUser(data)
-    const session = useSession();
+    const { user: me } = useAuth();
 
 
     const handleClick = useCallback(() => {
@@ -30,9 +29,6 @@ const ConversationBox = ({ data, selected }: Props) => {
         const message = data.messages || [];
         return message[message.length - 1];
     }, [data.messages])
-    const userEmail = useMemo(() => {
-        return session?.data?.user?.email
-    }, [session?.data?.user?.email])
 
 
     const hasSeen = useMemo(() => {
@@ -40,11 +36,11 @@ const ConversationBox = ({ data, selected }: Props) => {
             return false
         }
         const seenArray = lastMessage.seen || [];
-        if (!userEmail) {
+        if (!me?.id) {
             return false
         }
-        return seenArray.filter((user) => user.email === userEmail).length !== 0
-    }, [userEmail, lastMessage])
+        return seenArray.some((user) => user.id === me.id)
+    }, [me?.id, lastMessage])
 
     const lastMessageText = useMemo(() => {
         if (lastMessage?.image) {

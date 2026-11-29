@@ -1,8 +1,9 @@
 "use client"
-import { User } from "@prisma/client"
+import { User } from "@/types/index"
 import { useRouter } from "next/navigation"
 import { useCallback, useState } from "react"
-import axios from 'axios'
+import { conversationsApi, getErrorMessage } from "@/lib/api"
+import toast from "react-hot-toast"
 import Avataar from "@/components/ui/Avataar"
 import LoadingModel from "@/components/ui/LoadingModel"
 interface Props {
@@ -15,10 +16,11 @@ const UserBox = ({ data }: Props) => {
 
     const handleClick = useCallback(() => {
         setisLoading(true)
-        axios.post('api/conversations', { userId: data.id })
-            .then((data) => {
-                router.push(`/conversations/${data.data.id}`)
+        conversationsApi.createDirect(data.id)
+            .then((conversation) => {
+                router.push(`/conversations/${conversation.id}`)
             })
+            .catch((error: unknown) => toast.error(getErrorMessage(error)))
             .finally(() => setisLoading(false))
     }, [data.id, router])
     return (

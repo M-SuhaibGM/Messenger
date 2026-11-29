@@ -1,45 +1,30 @@
 "use client"
-import { Channel, Members } from "pusher-js"
+import { useEffect } from "react"
 import useActiveList from "./useActiveList"
-import { useEffect, useState } from "react"
-import { pusherClient } from "@/lib/Pusher"
+import { getSocket } from "@/lib/socket"
+import { useAuth } from "@/context/AuthContext"
 
-
+/** Keeps the list of online user ids in sync with the server's presence events. */
 const useActiveChannel = () => {
   const { set, add, remove } = useActiveList()
-  const [activeChannel, setActiveChannel] = useState<Channel | null>(null)
+  const { status } = useAuth()
 
   useEffect(() => {
-    let channel = activeChannel;
-    if (!channel) {
-      channel = pusherClient.subscribe('presence-messenger');
-      setActiveChannel(channel)
-    }
-    channel.bind('pusher:subscription_succeeded', (members: Members) => {
-      const initialMembers: string[] = [];
-      members.each((member: Record<string, any>) => {
-        initialMembers.push(member.id)
-      })
-      set(initialMembers)
-    })
+    const socket = getSocket()
+    if (status !== "authenticated" || !socket) return
 
-    channel.bind('pusher:member_added', (member: Record<string, any>) => {
-      add(member.id)
+    const onList = (ids: string[]) => set(ids)
+    const onOnline = (id: string) => add(id)
+    const onOffline = (id: string) => remove(id)
 
-    })
-
-    channel.bind('pusher:member_removed', (member: Record<string, any>) => {
-      remove(member.id)
-    })
-
+    socket.on("presence:list", onList)
+    socket.on("presence:online", onOnline)
+    socket.on("presence:offline", onOffline)
     return () => {
-      if (activeChannel) {
-        pusherClient.unsubscribe('presence-messenger');
-        setActiveChannel(null)
-      }
+      socket.off("presence:list", onList)
+      socket.off("presence:online", onOnline)
+      socket.off("presence:offline", onOffline)
     }
-  }, [activeChannel, add, remove, set])
-
-
+  }, [status, set, add, remove])
 }
 export default useActiveChannel

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,32 +8,34 @@ import { Label } from "@/components/ui/label";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 import Link from "next/link";
-export default function RegisterPage() {
-  const [formData, setFormData] = useState({ name: "", email: "", password: "" });
-  const [loading, setloading] = useState(false);
-  const router = useRouter();
-  const [showPassword, setShowPassword] = useState(false);
-  const ref = useRef();
-  const handleSubmit = async (e) => {
-    setloading(true)
-    e.preventDefault();
-    const res = await fetch("/api/auth/register", {
-      method: "POST",
-      body: JSON.stringify(formData),
-      headers: { "Content-Type": "application/json" },
-    });
+import { useAuth } from "@/context/AuthContext";
+import { getErrorMessage } from "@/lib/api";
 
-    if (res.ok) {
-      setloading(false)
-      router.push("/");
-      toast.success("Account created ")
-    } else {
-      const data = await res.json();
-      toast.error(data.message);
+export default function RegisterPage() {
+  const [loading, setloading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const router = useRouter();
+  const { status, register } = useAuth();
+
+  useEffect(() => {
+    if (status === 'authenticated') {
+      router.replace("/users")
+    }
+  }, [status, router])
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    setloading(true)
+    try {
+      await register(String(form.get("name")), String(form.get("email")), String(form.get("password")));
+      toast.success("Account created")
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Could not create the account"));
+    } finally {
       setloading(false)
     }
   };
-
 
   return (
     <div className="flex items-center justify-center py-10">
@@ -43,22 +45,21 @@ export default function RegisterPage() {
           <CardDescription>Create your account</CardDescription>
         </CardHeader>
         <CardContent>
-          <form ref={ref} onSubmit={(e) => { handleSubmit(e); ref.current.reset() }} className="flex flex-col gap-4">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <Label>Name</Label>
-            <Input onChange={(e) => setFormData({ ...formData, name: e.target.value })} name="name" placeholder='Enter your Name' />
+            <Input name="name" placeholder='Enter your Name' required />
             <Label>Email</Label>
-            <Input onChange={(e) => setFormData({ ...formData, email: e.target.value })} name="email" placeholder="Enter your Email" />
+            <Input type="email" name="email" placeholder="Enter your Email" required />
 
             <div className="relative">
               <Label>Password</Label>
               <div className="relative">
                 <Input
+                  name="password"
                   type={showPassword ? "text" : "password"}
                   required
-                  minLength="8"
-                  pattern="[A-Za-z0-9]{8,}"
+                  minLength={8}
                   placeholder="Enter password (min 8 characters)"
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                   className="pr-10"
                 />
                 <button

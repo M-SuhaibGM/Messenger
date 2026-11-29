@@ -1,8 +1,7 @@
 "use client"
 import DisktopItem from "./DisktopItem"
 import useRoute from "@/hooks/useRoute"
-import { User } from "@prisma/client";
-import { useState } from "react";
+import { User } from "@/types/index";
 import Avataar from "./Avataar";
 import SettingsModel from "./SettingsModel";
 import {
@@ -14,7 +13,6 @@ interface Props {
 }
 const DesktopSidebar = ({ currentuser }: Props) => {
   const routes = useRoute();
-  const [isOpen, setisOpen] = useState(false)
 
   return (
     <>
@@ -34,7 +32,7 @@ const DesktopSidebar = ({ currentuser }: Props) => {
             </ul>
           </nav>
           <nav className="mt-4 flex flex-col justify-between items-center">
-            <div onClick={() => setisOpen(true)}>
+            <div>
               <AlertDialogTrigger >
                 <Avataar user={currentuser} />
               </AlertDialogTrigger>

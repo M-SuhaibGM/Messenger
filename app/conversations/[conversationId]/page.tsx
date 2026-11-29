@@ -1,21 +1,21 @@
-import getConversationById from "@/actions/getConversationById"
-import getMessages from "@/actions/getMessages";
+"use client"
+import { ClipLoader } from "react-spinners";
 import EmpityState from "@/components/ui/EmpityState";
+import { useAuth } from "@/context/AuthContext";
+import useConversation from "@/hooks/useConversation";
+import useFetch from "@/hooks/useFetch";
+import { conversationsApi } from "@/lib/api";
 import Header from "./components/Header";
 import Body from "./components/Body";
 import Form from "./components/Form";
-import getCurrentUser from "@/actions/getCurrentUser";
 
-interface Props {
-    conversationId: string
-}
-const page = async ({ params }: { params: Props }) => {
-    const conversation = await getConversationById(params.conversationId);
-    const messages = await getMessages(params.conversationId);
-    const user = await getCurrentUser()
+const ConversationView = ({ conversationId }: { conversationId: string }) => {
+    const { user } = useAuth()
+    // Conversation details and the latest messages load in parallel.
+    const { data: conversation, error } = useFetch(() => conversationsApi.get(conversationId), [conversationId])
+    const { data: page } = useFetch(() => conversationsApi.messages(conversationId), [conversationId])
 
-
-    if (!conversation) {
+    if (error) {
         return (
             <div className="lg:pl-80 h-full">
                 <div className="h-full">
@@ -24,16 +24,30 @@ const page = async ({ params }: { params: Props }) => {
             </div>
         )
     }
+
+    if (!conversation || !page || !user) {
+        return (
+            <div className="lg:pl-80 h-full flex items-center justify-center">
+                <ClipLoader size={32} color="#0284C7" />
+            </div>
+        )
+    }
+
     return (
-        <div
-            className="lg:pl-80 h-full">
+        <div className="lg:pl-80 h-full">
             <div className="h-full flex flex-col">
-                {user && <Header conversation={conversation} user={user} />}
-                <Body initialMessages={messages} />
+                <Header conversation={conversation} user={user} />
+                <Body initialMessages={page.messages} initialHasMore={page.hasMore} />
                 <Form />
             </div>
         </div>
     )
 }
 
-export default page
+const Page = () => {
+    const { conversationId } = useConversation()
+    // key => state is reset when switching conversations
+    return <ConversationView key={conversationId} conversationId={conversationId} />
+}
+
+export default Page

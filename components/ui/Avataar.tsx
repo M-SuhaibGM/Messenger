@@ -1,5 +1,5 @@
-import { User } from "@prisma/client"
-import { Avatar, AvatarFallback, AvatarImage } from "./avatar"
+import { User } from "@/types/index"
+import { Avatar, AvatarImage } from "./avatar"
 import useActiveList from "@/hooks/useActiveList"
 
 
@@ -9,7 +9,7 @@ interface Props {
 
 const Avataar = ({ user }: Props) => {
     const { members } = useActiveList()
-    const isActive = members?.indexOf(user?.email!) !== -1;
+    const isActive = !!user?.id && members.includes(user.id);
     return (
         <div className="relative pb-3">
             <Avatar>

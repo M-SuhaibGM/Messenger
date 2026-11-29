@@ -3,8 +3,8 @@ import {  usePathname } from "next/navigation";
 import { useMemo } from "react";
 import {HiChat} from "react-icons/hi"
 import {HiArrowLeftOnRectangle,HiUsers} from "react-icons/hi2"
-import { signOut } from "next-auth/react";
 import useConversation from "./useConversation";
+import { useAuth } from "@/context/AuthContext";
 
 
 
@@ -13,6 +13,7 @@ const useRoute = () => {
     const pathname=usePathname();
 
     const {conversationId}=useConversation();
+    const {logout}=useAuth();
 
     const routes=useMemo(() => [
         {
@@ -29,10 +30,10 @@ const useRoute = () => {
         }, {
             label:'Logout',
             href:'#',
-            onClick:() => signOut(),
+            onClick:() => logout(),
             icons:HiArrowLeftOnRectangle
         }
-    ],[pathname,conversationId])
+    ],[pathname,conversationId,logout])
   
     return routes
 }

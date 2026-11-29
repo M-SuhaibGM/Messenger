@@ -2,14 +2,10 @@
 const nextConfig = {
     images: {
         remotePatterns: [
-            {
-                protocol: "https",
-                hostname: "img.clerk.com",
-            },
-            {
-                protocol: "https",
-                hostname: "images.unsplash.com",
-            }
+            // Uploaded chat images / profile pictures
+            { protocol: "https", hostname: "res.cloudinary.com" },
+            // Google profile pictures
+            { protocol: "https", hostname: "lh3.googleusercontent.com" },
         ]
     }
 };

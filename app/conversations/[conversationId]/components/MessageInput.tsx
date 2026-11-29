@@ -1,6 +1,6 @@
 "use client"
 
-import { FieldErrors, FieldValues, UseFormRegister } from "react-hook-form";
+import { FieldValues, UseFormRegister } from "react-hook-form";
 
 interface Props {
     placeholder?: string;
@@ -8,10 +8,9 @@ interface Props {
     type?: string;
     required?: boolean;
     register: UseFormRegister<FieldValues>;
-    errors: FieldErrors<FieldValues>;
 }
 
-const MessageInput = ({ placeholder, id, type, required, register, errors }: Props) => {
+const MessageInput = ({ placeholder, id, type, required, register }: Props) => {
     return (
         <div className="relative w-full">
             <input

@@ -1,5 +1,5 @@
 import useOtherUser from "@/hooks/useOtherUser"
-import { Conversation, User } from "@prisma/client"
+import { Conversation, User } from "@/types/index"
 import { format } from "date-fns"
 import { Fragment, useMemo } from "react"
 import { Dialog, Transition } from "@headlessui/react"
@@ -15,7 +15,7 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import axios from "axios"
+import { conversationsApi, getErrorMessage } from "@/lib/api"
 import useConversation from "@/hooks/useConversation"
 import toast from "react-hot-toast"
 import { Loader2 } from "lucide-react"
@@ -38,7 +38,7 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
     const otherUser = useOtherUser(data)
     const { conversationId } = useConversation()
     const { members } = useActiveList()
-    const isActive = members?.indexOf(otherUser?.email!) !== -1;
+    const isActive = !!otherUser?.id && members.includes(otherUser.id);
    
     const joinedData = useMemo(() => {
         return format(new Date(otherUser.createdAt), 'PP') // Changed 'pp' to 'PP'
@@ -61,13 +61,13 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
 
     const onDelete = () => {
         setloading(true)
-        axios.delete(`/api/conversations/${conversationId}`)
+        conversationsApi.remove(conversationId)
             .then(() => {
                 isClose()
                 toast.success("Chat Deleted")
             })
-            .catch((error: any) => {
-                toast.error('Error deleting conversation')
+            .catch((error: unknown) => {
+                toast.error(getErrorMessage(error, 'Error deleting conversation'))
             })
             .finally(() => setloading(false));
 

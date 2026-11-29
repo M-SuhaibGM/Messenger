@@ -1,64 +1,125 @@
 "use client"
+import { useEffect, useMemo, useRef, useState } from "react";
+import toast from "react-hot-toast";
 import useConversation from "@/hooks/useConversation";
+import useOutbox from "@/hooks/useOutbox";
+import { useAuth } from "@/context/AuthContext";
+import { conversationsApi, getErrorMessage } from "@/lib/api";
+import { getSocket, markSeen } from "@/lib/socket";
 import { FullMessageType } from "@/types/index"
-import { useState, useRef, useEffect } from "react";
 import MessageBox from "./MessageBox";
-import axios from "axios";
-import { pusherClient } from "@/lib/Pusher";
-import { find } from "lodash";
+
+const EMPTY: FullMessageType[] = [];
+
+/** Merge two message lists by id (b wins), oldest first. */
+const mergeById = (a: FullMessageType[], b: FullMessageType[]) => {
+  const map = new Map(a.map((m) => [m.id, m]));
+  b.forEach((m) => map.set(m.id, m));
+  return Array.from(map.values()).sort((x, y) => +new Date(x.createdAt) - +new Date(y.createdAt));
+};
 
 interface Props {
   initialMessages: FullMessageType[];
+  initialHasMore: boolean;
 }
-const Body = ({ initialMessages }: Props) => {
+const Body = ({ initialMessages, initialHasMore }: Props) => {
   const [messages, setmessages] = useState(initialMessages);
+  const [hasMore, setHasMore] = useState(initialHasMore);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const skipScrollRef = useRef(false);
   const { conversationId } = useConversation();
+  const { user } = useAuth();
+  const myIdRef = useRef<string | undefined>(undefined);
+  myIdRef.current = user?.id;
+
+  // Optimistic (still sending) and server-acknowledged messages from the form.
+  const pending = useOutbox((s) => s.pending[conversationId]) ?? EMPTY;
+  const confirmed = useOutbox((s) => s.confirmed[conversationId]) ?? EMPTY;
+  const allMessages = useMemo(() => {
+    const ids = new Set(messages.map((m) => m.id));
+    return [...messages, ...confirmed.filter((m) => !ids.has(m.id)), ...pending];
+  }, [messages, confirmed, pending]);
 
   useEffect(() => {
-    axios.post(`/api/conversations/${conversationId}/seen`);
-
-  }, [conversationId])
-  useEffect(() => {
-    pusherClient.subscribe(conversationId);
-    bottomRef?.current?.scrollIntoView();
-    const messageHandler = (message: FullMessageType) => {
-      axios.post(`/api/conversations/${conversationId}/seen`);
-      setmessages((current) => {
-        if (find(current, { id: message.id })) {
-          return current;
-        }
-        return [...current, message]
-      })
-      bottomRef?.current?.scrollIntoView();
+    if (skipScrollRef.current) {
+      skipScrollRef.current = false; // we just prepended older messages: stay where we are
+      return;
     }
+    bottomRef.current?.scrollIntoView();
+  }, [allMessages.length])
 
+  useEffect(() => {
+    const socket = getSocket();
+    if (!socket) return;
+
+    markSeen(conversationId);
+
+    const messageHandler = (message: FullMessageType) => {
+      if (message.conversationId !== conversationId) return;
+      if (message.senderId === myIdRef.current) {
+        // Our own message echoed back: drop its optimistic copy, nothing to mark as seen.
+        useOutbox.getState().dropMatching(conversationId, message.body);
+      } else {
+        markSeen(conversationId);
+      }
+      setmessages((current) => (current.some((m) => m.id === message.id) ? current : [...current, message]));
+    }
 
     const updatemessageHandler = (message: FullMessageType) => {
-      setmessages((current) => current.map((currentMessage) => {
-        if (currentMessage.id === message.id) {
-          return message;
-        }
-        return currentMessage;
-      }))
+      if (message.conversationId !== conversationId) return;
+      setmessages((current) => current.map((m) => (m.id === message.id ? message : m)))
     }
-    pusherClient.bind('messages:new', messageHandler)
-    pusherClient.bind('message:update', updatemessageHandler)
+
+    // After a dropped connection we may have missed events: reload the latest page and merge.
+    const reconnectHandler = () => {
+      conversationsApi.messages(conversationId)
+        .then(({ messages: latest }) => setmessages((current) => mergeById(current, latest)))
+        .catch(() => { });
+      markSeen(conversationId);
+    }
+
+    socket.on('message:new', messageHandler)
+    socket.on('message:update', updatemessageHandler)
+    socket.io.on('reconnect', reconnectHandler)
     return () => {
-      pusherClient.unsubscribe(conversationId);
-      pusherClient.unbind('messages:new', messageHandler)
-      pusherClient.unbind('message:update', updatemessageHandler)
+      socket.off('message:new', messageHandler)
+      socket.off('message:update', updatemessageHandler)
+      socket.io.off('reconnect', reconnectHandler)
     }
   }, [conversationId])
 
-
-
+  const loadOlder = async () => {
+    const oldest = messages[0];
+    if (!oldest || loadingOlder) return;
+    setLoadingOlder(true);
+    try {
+      const res = await conversationsApi.messages(conversationId, { before: oldest.createdAt });
+      if (res.messages.length) skipScrollRef.current = true;
+      setmessages((current) => mergeById(res.messages, current));
+      setHasMore(res.hasMore);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Could not load older messages"));
+    } finally {
+      setLoadingOlder(false);
+    }
+  }
 
   return (
     <div className="flex-1 overflow-y-auto">
-      
-      {messages.map((message, i) => (
-        <MessageBox isLast={i === messages.length - 1} key={message.id} data={message} />
+      {hasMore && (
+        <div className="flex justify-center pt-4">
+          <button
+            onClick={loadOlder}
+            disabled={loadingOlder}
+            className="text-xs text-sky-600 hover:text-sky-700 bg-sky-50 rounded-full px-3 py-1 disabled:opacity-50"
+          >
+            {loadingOlder ? "Loading…" : "Load older messages"}
+          </button>
+        </div>
+      )}
+      {allMessages.map((message, i) => (
+        <MessageBox isLast={i === allMessages.length - 1} key={message.id} data={message} />
       ))}
       <div ref={bottomRef} className="p-4" />
     </div>

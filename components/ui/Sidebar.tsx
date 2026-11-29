@@ -1,12 +1,13 @@
-import getCurrentUser from "@/actions/getCurrentUser"
+"use client"
+import { useAuth } from "@/context/AuthContext"
 import DesktopSidebar from "./DesktopSidebar"
 import MobileSidebar from "./MobileSidebar"
-const Sidebar = async ({ children }: { children: React.ReactNode }) => {
 
-    const CurrentUser = await getCurrentUser()
+const Sidebar = ({ children }: { children: React.ReactNode }) => {
+    const { user } = useAuth()
     return (
         <div className="h-full">
-            {CurrentUser && <DesktopSidebar currentuser={CurrentUser} />}
+            {user && <DesktopSidebar currentuser={user} />}
             <MobileSidebar />
             <main className="lg:pl-20 h-full">
                 {children}
@@ -15,4 +16,4 @@ const Sidebar = async ({ children }: { children: React.ReactNode }) => {
     )
 }
 
-export default Sidebar 
+export default Sidebar

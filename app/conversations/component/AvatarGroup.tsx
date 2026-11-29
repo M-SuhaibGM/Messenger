@@ -1,5 +1,5 @@
 "use client"
-import { User } from "@prisma/client"
+import { User } from "@/types/index"
 import Image from "next/image"
 
 interface Props {

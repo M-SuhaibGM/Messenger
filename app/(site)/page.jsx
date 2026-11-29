@@ -1,7 +1,7 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { signIn, useSession } from "next-auth/react";
+import { GoogleLogin } from "@react-oauth/google";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardContent, CardTitle, CardDescription } from "@/components/ui/card";
@@ -9,61 +9,49 @@ import { Label } from "@/components/ui/label";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import Link from "next/link";
 import toast from "react-hot-toast";
+import { useAuth } from "@/context/AuthContext";
+import { getErrorMessage } from "@/lib/api";
+
+const GOOGLE_ENABLED = Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
 
 export default function LoginPage() {
-  const ref = useRef();
   const [loading, setloading] = useState(false);
   const [gloading, setgloading] = useState(false)
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
-  const session = useSession();
-
-
+  const { status, login, loginWithGoogle } = useAuth();
 
   useEffect(() => {
-    if (session?.status === 'authenticated') {
-      router.push("/users")
+    if (status === 'authenticated') {
+      router.replace("/users")
     }
-  }, [session?.status, router])
+  }, [status, router])
 
   const handleSubmit = async (e) => {
-    setloading(true)
     e.preventDefault();
-    const email = e.target[0].value;
-    const password = e.target[1].value;
-    const res = await signIn("credentials", {
-      email,
-      password,
-      redirect: false,
-    });
-    if (res?.error) {
-      toast.error(res.error)
-      setloading(false)
-    } else {
+    const form = new FormData(e.currentTarget);
+    setloading(true)
+    try {
+      await login(String(form.get("email")), String(form.get("password")));
       toast.success("Logged in")
-      router.push("/users")
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Invalid email or password"))
+    } finally {
       setloading(false)
-
     }
-
   };
 
-  const SocialAction = () => {
+  const handleGoogle = async (credentialResponse) => {
+    if (!credentialResponse?.credential) return toast.error("Google sign-in failed");
     setgloading(true)
-    signIn("google", {
-      redirect: false
-    })
-      .then((callback) => {
-        if (callback?.error) {
-          toast.error("Invalid Credentials")
-        }
-        if (callback?.ok && !callback?.error) {
-          toast.success("Logged in")
-          router.push("/users")
-        }
-      })
-      .finally(() => setgloading(false))
-
+    try {
+      await loginWithGoogle(credentialResponse.credential);
+      toast.success("Logged in")
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Google sign-in failed"))
+    } finally {
+      setgloading(false)
+    }
   }
 
   return (
@@ -74,7 +62,7 @@ export default function LoginPage() {
           <CardDescription>Sign in to your account</CardDescription>
         </CardHeader>
         <CardContent>
-          <form ref={ref} onSubmit={(e) => { handleSubmit(e); ref.current.reset() }} className="flex flex-col gap-4">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div>
               <Label>Email</Label>
               <Input type="email" name="email" placeholder="Enter you Email" required />
@@ -101,10 +89,21 @@ export default function LoginPage() {
             </div>
             <Button disabled={loading} className="bg-blue-500" type="submit">Login{loading && <Loader2 className="animate-spin h-3 w-3" />}</Button>
           </form>
-          <Button variant="outline" disabled={gloading} onClick={SocialAction} className="mt-2 w-full ">
-            Sign in with Google
-            {gloading && <Loader2 className="animate-spin h-3 w-3" />}
-          </Button>
+
+          {GOOGLE_ENABLED && (
+            <div className="mt-3 flex flex-col items-center gap-2">
+              <span className="text-xs text-gray-400">or</span>
+              <div className={gloading ? "pointer-events-none opacity-60" : ""}>
+                <GoogleLogin
+                  onSuccess={handleGoogle}
+                  onError={() => toast.error("Google sign-in failed")}
+                  text="signin_with"
+                  shape="rectangular"
+                  width="352"
+                />
+              </div>
+            </div>
+          )}
 
           <p className="mt-4 text-sm">
             Don’t have an account? <Link href="/register" className="underline">Register</Link>

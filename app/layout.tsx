@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import SessionWrapper from "../components/ui/SessionWrapper"
+import { AuthProvider } from "@/context/AuthContext";
 import ToastaerContext from "@/context/ToastaerContext";
 import ActiveStatus from "@/components/ui/ActiveStatus";
+
+export const metadata: Metadata = {
+  title: "Messenger",
+  description: "Realtime chat",
+};
 
 export default function RootLayout({
   children,
@@ -12,11 +17,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body >
-        <SessionWrapper>
+        <AuthProvider>
           <ToastaerContext />
           <ActiveStatus/>
           {children}
-        </SessionWrapper>
+        </AuthProvider>
       </body>
     </html>
   );

@@ -1,11 +1,6 @@
 "use client"
-import { User } from "@prisma/client"
-import { useRouter } from "next/navigation"
-import { useEffect } from "react"
 
 const EmpityState = () => {
-  const router = useRouter()
-
   return (
     <div className="px-4 py-10 sm:px-5 lg:px-8 h-full flex justify-center items-center bg-gray-100">
       <div className="text-center items-center flex flex-col">
