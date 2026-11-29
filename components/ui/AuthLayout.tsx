@@ -1,11 +1,18 @@
 import { ReactNode } from "react"
 import Image from "next/image"
 
-/** Photo shown beside the auth forms (hidden on small screens). */
+/** Illustration shown beside the auth forms (hidden on small screens). Shown whole, never cropped. */
 export const AuthHero = ({ className = "" }: { className?: string }) => (
-    <div aria-hidden className={`relative overflow-hidden rounded-3xl bg-gray-100 shadow-xl ${className}`}>
-        <Image src="/auth-hero.jpg" alt="" fill priority sizes="(min-width: 1024px) 560px, 0px" className="object-cover object-[60%_50%]" />
-    </div>
+    <Image
+        src="/auth-hero.jpg"
+        alt=""
+        aria-hidden
+        width={568}
+        height={824}
+        priority
+        sizes="(min-width: 1024px) 480px, 0px"
+        className={`mx-auto h-auto max-h-[calc(100vh-5rem)] w-auto max-w-full object-contain ${className}`}
+    />
 )
 
 export const Logo = () => (
@@ -26,7 +33,7 @@ const AuthLayout = ({ title, subtitle, children }: { title: ReactNode; subtitle?
                 <div className="mt-8">{children}</div>
             </section>
             <section className="hidden lg:block">
-                <AuthHero className="min-h-[560px] h-full" />
+                <AuthHero />
             </section>
         </div>
     </main>

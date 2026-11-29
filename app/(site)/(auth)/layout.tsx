@@ -16,7 +16,9 @@ export default function AuthShell({ children }: { children: ReactNode }) {
   return (
     <main className="min-h-screen overflow-x-hidden bg-white">
       <div className="mx-auto grid min-h-screen max-w-6xl items-center gap-10 px-6 py-10 lg:grid-cols-2">
-        <section className={`mx-auto w-full max-w-[420px] lg:mx-0 ${slide} ${isRegister ? "lg:translate-x-[calc(100%+2.5rem)]" : ""}`}>
+        {/* The sliding section fills its whole grid column so a 100% shift lands exactly in the other column. */}
+        <section className={`w-full ${slide} ${isRegister ? "lg:translate-x-[calc(100%+2.5rem)]" : ""}`}>
+          <div className="mx-auto w-full max-w-[420px] lg:mx-0">
           <Logo />
           <div key={isRegister ? "register" : "login"} className="animate-auth-in">
             <h1 className="mt-6 text-4xl font-extrabold leading-tight tracking-tight text-gray-900 sm:text-5xl">
@@ -29,9 +31,10 @@ export default function AuthShell({ children }: { children: ReactNode }) {
             </p>
             <div className="mt-8">{children}</div>
           </div>
+          </div>
         </section>
         <section className={`hidden lg:block ${slide} ${isRegister ? "lg:-translate-x-[calc(100%+2.5rem)]" : ""}`}>
-          <AuthHero className="h-[640px]" />
+          <AuthHero />
         </section>
       </div>
     </main>
