@@ -1,7 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { GoogleLogin } from "@react-oauth/google";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardContent, CardTitle, CardDescription } from "@/components/ui/card";
@@ -11,15 +10,13 @@ import Link from "next/link";
 import toast from "react-hot-toast";
 import { useAuth } from "@/context/AuthContext";
 import { getErrorMessage } from "@/lib/api";
-
-const GOOGLE_ENABLED = Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
+import GoogleSignIn from "@/components/ui/GoogleSignIn";
 
 export default function LoginPage() {
   const [loading, setloading] = useState(false);
-  const [gloading, setgloading] = useState(false)
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
-  const { status, login, loginWithGoogle } = useAuth();
+  const { status, login } = useAuth();
 
   useEffect(() => {
     if (status === 'authenticated') {
@@ -40,19 +37,6 @@ export default function LoginPage() {
       setloading(false)
     }
   };
-
-  const handleGoogle = async (credentialResponse) => {
-    if (!credentialResponse?.credential) return toast.error("Google sign-in failed");
-    setgloading(true)
-    try {
-      await loginWithGoogle(credentialResponse.credential);
-      toast.success("Logged in")
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Google sign-in failed"))
-    } finally {
-      setgloading(false)
-    }
-  }
 
   return (
     <div className="flex items-center justify-center py-20">
@@ -90,20 +74,9 @@ export default function LoginPage() {
             <Button disabled={loading} className="bg-blue-500" type="submit">Login{loading && <Loader2 className="animate-spin h-3 w-3" />}</Button>
           </form>
 
-          {GOOGLE_ENABLED && (
-            <div className="mt-3 flex flex-col items-center gap-2">
-              <span className="text-xs text-gray-400">or</span>
-              <div className={gloading ? "pointer-events-none opacity-60" : ""}>
-                <GoogleLogin
-                  onSuccess={handleGoogle}
-                  onError={() => toast.error("Google sign-in failed")}
-                  text="signin_with"
-                  shape="rectangular"
-                  width="352"
-                />
-              </div>
-            </div>
-          )}
+          <div className="mt-3">
+            <GoogleSignIn text="signin_with" />
+          </div>
 
           <p className="mt-4 text-sm">
             Don’t have an account? <Link href="/register" className="underline">Register</Link>

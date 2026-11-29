@@ -10,6 +10,7 @@ import toast from "react-hot-toast";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { getErrorMessage } from "@/lib/api";
+import GoogleSignIn from "@/components/ui/GoogleSignIn";
 
 export default function RegisterPage() {
   const [loading, setloading] = useState(false);
@@ -73,6 +74,11 @@ export default function RegisterPage() {
             </div>
             <Button disabled={loading} className="bg-blue-500" type="submit">Register{loading && <Loader2 className="animate-spin h-3 w-3" />}</Button>
           </form>
+
+          <div className="mt-3">
+            <GoogleSignIn text="signup_with" />
+          </div>
+
           <p className="mt-4 text-sm">
             Already have an account? <Link href="/" className="underline">Login</Link>
           </p>
