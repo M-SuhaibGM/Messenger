@@ -4,6 +4,7 @@ import { CredentialResponse, GoogleLogin, useGoogleOAuth } from "@react-oauth/go
 import toast from "react-hot-toast"
 import { useAuth } from "@/context/AuthContext"
 import { getErrorMessage } from "@/lib/api"
+import useT from "@/hooks/useT"
 
 export const GOOGLE_ENABLED = Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID)
 
@@ -21,6 +22,7 @@ const GoogleG = () => (
  * an identical-looking placeholder is shown so the button is visible the moment the page opens.
  */
 const GoogleSignIn = ({ text = "continue_with" }: { text?: "signin_with" | "signup_with" | "continue_with" }) => {
+    const t = useT()
     const { loginWithGoogle } = useAuth()
     const { scriptLoadedSuccessfully } = useGoogleOAuth()
     const [loading, setLoading] = useState(false)
@@ -65,13 +67,13 @@ const GoogleSignIn = ({ text = "continue_with" }: { text?: "signin_with" | "sign
     }
 
     const onSuccess = async (response: CredentialResponse) => {
-        if (!response.credential) return void toast.error("Google sign-in failed")
+        if (!response.credential) return void toast.error(t("google.failed"))
         setLoading(true)
         try {
             await loginWithGoogle(response.credential)
-            toast.success("Logged in")
+            toast.success(t("auth.loggedIn"))
         } catch (error) {
-            toast.error(getErrorMessage(error, "Google sign-in failed"))
+            toast.error(getErrorMessage(error, t("google.failed")))
         } finally {
             setLoading(false)
         }
@@ -88,12 +90,12 @@ const GoogleSignIn = ({ text = "continue_with" }: { text?: "signin_with" | "sign
                         className="absolute flex h-10 items-center justify-center gap-3 rounded-full border border-gray-300 bg-white text-sm font-medium text-gray-700"
                     >
                         <GoogleG />
-                        {text === "signup_with" ? "Sign up with Google" : text === "signin_with" ? "Sign in with Google" : "Continue with Google"}
+                        {t(text === "signup_with" ? "google.signup" : text === "signin_with" ? "google.signin" : "google.continue")}
                     </div>
                 )}
                 {scriptLoadedSuccessfully && (
                     <div>
-                        <GoogleLogin onSuccess={onSuccess} onError={() => toast.error("Google sign-in failed")} text={text} shape="pill" width={String(width)} />
+                        <GoogleLogin onSuccess={onSuccess} onError={() => toast.error(t("google.failed"))} text={text} shape="pill" width={String(width)} />
                     </div>
                 )}
             </div>

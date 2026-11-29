@@ -1,5 +1,6 @@
 import axios, { AxiosError, AxiosRequestConfig } from 'axios'
 import { tokenStore } from './tokenStore'
+import { t } from './i18n'
 import type { AuthResponse, Contact, FullConversationType, FullMessageType, Invite, InviteLists, InviteTarget, User, UserSearchResult } from '@/types/index'
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000').replace(/\/$/, '')
@@ -82,12 +83,13 @@ http.interceptors.response.use(
 )
 
 /** Pull a human-readable message out of any thrown error. */
-export function getErrorMessage(error: unknown, fallback = 'Something went wrong. Please try again.') {
+/** Messages the server sends are English; the fallbacks below follow the app language. */
+export function getErrorMessage(error: unknown, fallback?: string) {
     if (axios.isAxiosError(error)) {
         if (error.response?.data?.message) return String(error.response.data.message)
-        if (!error.response) return 'Cannot reach the server. Please try again.'
+        if (!error.response) return t('common.cannotReach')
     }
-    return fallback
+    return fallback ?? t('common.somethingWrong')
 }
 
 const data = <T,>(p: Promise<{ data: T }>) => p.then((r) => r.data)
@@ -104,6 +106,9 @@ export const authApi = {
         data(http.post<{ message: string }>('/auth/forgot-password', { email }, { skipAuth: true })),
     resetPassword: (body: { token: string; password: string }) =>
         data(http.post<{ message: string }>('/auth/reset-password', body, { skipAuth: true })),
+    /** Other devices are signed out; this one (identified by its refresh token) stays signed in. */
+    changePassword: (body: { currentPassword: string; newPassword: string; refreshToken: string | null }) =>
+        data(http.post<{ ok: true }>('/auth/change-password', { ...body, refreshToken: body.refreshToken ?? undefined })),
     logout: (refreshToken: string | null) =>
         http.post('/auth/logout', { refreshToken }, { skipAuth: true }).catch(() => undefined),
 }
@@ -118,6 +123,8 @@ export const usersApi = {
         data(http.get<UserSearchResult[]>('/users/search', { params: { q }, signal })),
     usernameAvailable: (username: string) =>
         data(http.get<{ available: boolean; reason?: string }>('/users/username-available', { params: { username } })),
+    /** Whether the account signs in with a password (false for Google-only accounts). */
+    security: () => data(http.get<{ hasPassword: boolean }>('/users/me/security')),
     /** Permanently deletes the signed-in account. */
     removeMe: () => data(http.delete<{ ok: true }>('/users/me')),
 }

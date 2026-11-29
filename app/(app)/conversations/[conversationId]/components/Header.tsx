@@ -9,6 +9,7 @@ import { HiEllipsisHorizontal } from "react-icons/hi2";
 import ProfileDrawer from "./ProfileDwawer";
 import AvatarGroup from "../../component/AvatarGroup";
 import useActiveList from "@/hooks/useActiveList";
+import useT from "@/hooks/useT";
 
 interface HeaderProps {
     conversation: Conversation & {
@@ -17,16 +18,17 @@ interface HeaderProps {
     user: User
 }
 const Header = ({ conversation, user: CurrentUser }: HeaderProps) => {
+    const t = useT()
     const [openDrower, setopenDrower] = useState(false)
     const otherUser = useOtherUser(conversation)
     const { members } = useActiveList()
     const isActive = !!otherUser?.id && members.includes(otherUser.id);
     const statusText = useMemo(() => {
         if (conversation.isGroup) {
-            return `${conversation.users.length} members`;
+            return t('chat.members', { n: conversation.users.length });
         }
-        return isActive ? 'Active' : 'Offline';
-    }, [isActive, conversation])
+        return isActive ? t('chat.active') : t('chat.offline');
+    }, [isActive, conversation, t])
 
 
     return (
@@ -39,7 +41,7 @@ const Header = ({ conversation, user: CurrentUser }: HeaderProps) => {
             <div className="bg-white w-full flex border-b-[1px] sm:pz-4 py-3 px-4 lg:px-6 justify-between items-center shadow-sm">
                 <div className="flex gap-3 items-center">
                     <Link href={conversation.isGroup ? "/groups" : "/conversations"} className="lg:hidden block text-sky-500 hover:text-sky-600 transition cursor-pointer">
-                        <HiChevronLeft size={32} />
+                        <HiChevronLeft size={32} className="rtl-flip" />
                     </Link>
                     {conversation.isGroup ? (<AvatarGroup users={conversation.users} />) : (<Avataar user={otherUser} />)}
 
@@ -57,16 +59,17 @@ const Header = ({ conversation, user: CurrentUser }: HeaderProps) => {
             {conversation.isGroup && (
                 <>
                     <div className="text-xs font-light my-2  text-neutral-500 flex justify-center items-center ">
-                        <p className="bg-slate-100 rounded-md py-2 px-1">  <span className="text-sky-500 hover:text-sky-600 transition cursor-pointer"> {conversation.Creater === CurrentUser.name ? <> You </> : <>{conversation.Creater}</>} </span>  created this Group</p>
+                        <p className="bg-slate-100 rounded-md py-2 px-2">{t('chat.createdGroup', { name: conversation.Creater === CurrentUser.name ? t('chat.youSubject') : (conversation.Creater ?? '') })}</p>
                     </div>
                     <div >
                         {conversation.users.map((user) => (
-                            <>
-                                {conversation.Creater !== user.name &&
-                                    (<div key={user.id} className="text-xs font-light my-2  text-neutral-500 flex justify-center items-center ">
-                                        <p className="bg-slate-100 rounded-md py-2 px-1"> <span className="text-sky-500 hover:text-sky-600 transition cursor-pointer"> {conversation.Creater}</span> added <span className="text-sky-500 hover:text-sky-600 transition cursor-pointer"> {user.name == CurrentUser.name ? <> you </> : <>{user.name}</>}</span></p>
-                                    </div>)}
-                            </>
+                            conversation.Creater !== user.name && (
+                                <div key={user.id} className="text-xs font-light my-2  text-neutral-500 flex justify-center items-center ">
+                                    <p className="bg-slate-100 rounded-md py-2 px-2">
+                                        {t('chat.addedMember', { creator: conversation.Creater ?? '', name: user.name == CurrentUser.name ? t('chat.youObject') : (user.name ?? '') })}
+                                    </p>
+                                </div>
+                            )
                         ))}
                     </div>
                 </>

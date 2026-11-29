@@ -3,20 +3,22 @@ import { useState } from "react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import toast from "react-hot-toast"
-import { format } from "date-fns"
 import { HiChat, HiChevronLeft } from "react-icons/hi"
 import { Loader2 } from "lucide-react"
 import { Avatar, AvatarImage } from "@/components/ui/avatar"
 import { useContacts } from "@/context/ContactsContext"
 import useActiveList from "@/hooks/useActiveList"
+import useT from "@/hooks/useT"
 import { conversationsApi, getErrorMessage } from "@/lib/api"
+import { formatDate } from "@/lib/dates"
 
-const formatTime = (iso: string) => format(new Date(iso), "d MMM yyyy, p")
+const formatTime = (iso: string) => formatDate(iso, "d MMM yyyy, p")
 
 /** Details of one person in my invite list: navbar (photo, name, email, time the invite was accepted) + actions. */
 const PersonPage = () => {
     const { userId } = useParams<{ userId: string }>()
     const router = useRouter()
+    const t = useT()
     const { contacts } = useContacts()
     const { members } = useActiveList()
     const [starting, setStarting] = useState(false)
@@ -26,14 +28,14 @@ const PersonPage = () => {
     if (!person) {
         return (
             <div className="flex h-full flex-col items-center justify-center gap-3 bg-gray-50 px-6 text-center">
-                <h1 className="text-xl font-semibold text-gray-900">This person is not in your invite list</h1>
-                <p className="text-sm text-gray-500">Send them an invite, and once they accept you can chat here.</p>
+                <h1 className="text-xl font-semibold text-gray-900">{t("person.notInList")}</h1>
+                <p className="text-sm text-gray-500">{t("person.notInListDesc")}</p>
                 <div className="mt-2 flex gap-3">
                     <Link href="/invite" className="rounded-full bg-sky-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-700">
-                        Invite someone
+                        {t("people.inviteSomeone")}
                     </Link>
                     <Link href="/users" className="rounded-full border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-100 lg:hidden">
-                        Back to People
+                        {t("person.back")}
                     </Link>
                 </div>
             </div>
@@ -56,8 +58,8 @@ const PersonPage = () => {
     return (
         <div className="flex h-full flex-col bg-gray-50">
             <header className="flex w-full items-center gap-3 border-b bg-white px-4 py-3 shadow-sm lg:px-6">
-                <Link href="/users" aria-label="Back to People" className="text-sky-500 transition hover:text-sky-600 lg:hidden">
-                    <HiChevronLeft size={32} />
+                <Link href="/users" aria-label={t("person.back")} className="text-sky-500 transition hover:text-sky-600 lg:hidden">
+                    <HiChevronLeft size={32} className="rtl-flip" />
                 </Link>
                 <Avatar className="h-12 w-12">
                     <AvatarImage src={person.image ?? "/user.png"} className="object-cover" />
@@ -66,8 +68,8 @@ const PersonPage = () => {
                     <h1 className="truncate text-base font-semibold text-gray-900">{person.name}</h1>
                     <p className="truncate text-sm text-gray-500">{person.email}</p>
                 </div>
-                <div className="hidden shrink-0 text-right sm:block">
-                    <p className="text-xs text-gray-400">Invite accepted</p>
+                <div className="hidden shrink-0 text-end sm:block">
+                    <p className="text-xs text-gray-400">{t("person.inviteAccepted")}</p>
                     <p className="text-sm font-medium text-gray-700">
                         <time dateTime={person.connectedAt}>{formatTime(person.connectedAt)}</time>
                     </p>
@@ -86,26 +88,26 @@ const PersonPage = () => {
                         <span className="mt-2 inline-block rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700">{person.role}</span>
                     )}
 
-                    <dl className="mt-6 divide-y divide-gray-100 text-left text-sm">
+                    <dl className="mt-6 divide-y divide-gray-100 text-start text-sm">
                         <div className="flex justify-between gap-4 py-3">
-                            <dt className="text-gray-500">Email</dt>
+                            <dt className="text-gray-500">{t("person.email")}</dt>
                             <dd className="truncate font-medium text-gray-900">{person.email}</dd>
                         </div>
                         {person.role && (
                             <div className="flex justify-between gap-4 py-3">
-                                <dt className="text-gray-500">Role</dt>
+                                <dt className="text-gray-500">{t("person.role")}</dt>
                                 <dd className="truncate font-medium text-gray-900">{person.role}</dd>
                             </div>
                         )}
                         <div className="flex justify-between gap-4 py-3">
-                            <dt className="text-gray-500">Status</dt>
+                            <dt className="text-gray-500">{t("person.status")}</dt>
                             <dd className="flex items-center gap-2 font-medium text-gray-900">
                                 <span className={isActive ? "h-2 w-2 rounded-full bg-green-500" : "h-2 w-2 rounded-full bg-gray-300"} />
-                                {isActive ? "Active now" : "Offline"}
+                                {isActive ? t("person.activeNow") : t("chat.offline")}
                             </dd>
                         </div>
                         <div className="flex justify-between gap-4 py-3">
-                            <dt className="text-gray-500">Invite accepted</dt>
+                            <dt className="text-gray-500">{t("person.inviteAccepted")}</dt>
                             <dd className="font-medium text-gray-900">
                                 <time dateTime={person.connectedAt}>{formatTime(person.connectedAt)}</time>
                             </dd>
@@ -119,7 +121,7 @@ const PersonPage = () => {
                         className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-700 disabled:opacity-60"
                     >
                         {starting ? <Loader2 className="h-4 w-4 animate-spin" /> : <HiChat className="h-5 w-5" />}
-                        {starting ? "Opening chat…" : "Send message"}
+                        {starting ? t("person.opening") : t("person.send")}
                     </button>
                 </div>
             </div>

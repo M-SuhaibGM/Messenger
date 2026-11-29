@@ -19,7 +19,7 @@ const UserBox = ({ data }: Props) => {
             href={`/users/${data.id}`}
             aria-current={selected ? "page" : undefined}
             className={clsx(
-                "relative flex w-full items-center space-x-3 rounded-lg p-3 transition hover:bg-neutral-100",
+                "relative flex w-full items-center gap-3 rounded-lg p-3 transition hover:bg-neutral-100",
                 selected ? "bg-neutral-100" : "bg-white",
             )}
         >

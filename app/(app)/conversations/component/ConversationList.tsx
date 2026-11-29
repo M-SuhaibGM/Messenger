@@ -2,10 +2,12 @@
 import useConversation from "@/hooks/useConversation";
 import { useConversations } from "@/context/ConversationsContext";
 import DrawerToggle from "@/components/shell/DrawerToggle";
+import useT from "@/hooks/useT";
 import ConversationBox from "./ConversationBox";
 
 /** One-to-one chats. Groups live in their own section (Groups). */
 const ConversationList = () => {
+    const t = useT()
     const { chats } = useConversations()
     const { conversationId } = useConversation()
 
@@ -13,7 +15,7 @@ const ConversationList = () => {
         <div className="flex h-full flex-col">
             <div className="flex items-center justify-between gap-2 px-5 pb-4 pt-4">
                 <div className="text-2xl font-bold text-neutral-800">
-                    Messages
+                    {t("conv.messages")}
                 </div>
                 <DrawerToggle />
             </div>

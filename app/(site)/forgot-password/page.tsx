@@ -4,12 +4,16 @@ import Link from "next/link"
 import { useForm } from "react-hook-form"
 import toast from "react-hot-toast"
 import { authApi, getErrorMessage } from "@/lib/api"
-import { rules } from "@/lib/validation"
+import { makeRules } from "@/lib/validation"
+import useT from "@/hooks/useT"
+import AuthTitle from "@/components/ui/AuthTitle"
 import AuthLayout from "@/components/ui/AuthLayout"
 import AuthField from "@/components/ui/AuthField"
 import PrimaryButton from "@/components/ui/PrimaryButton"
 
 export default function ForgotPasswordPage() {
+  const t = useT()
+  const rules = makeRules(t)
   const [loading, setLoading] = useState(false)
   const [sentTo, setSentTo] = useState<string | null>(null)
   const { register, handleSubmit, formState: { errors } } = useForm<{ email: string }>({ mode: "onTouched" })
@@ -20,7 +24,7 @@ export default function ForgotPasswordPage() {
       await authApi.forgotPassword(email.trim())
       setSentTo(email.trim())
     } catch (error) {
-      toast.error(getErrorMessage(error, "Could not send the reset email"))
+      toast.error(getErrorMessage(error, t("auth.forgot.failed")))
     } finally {
       setLoading(false)
     }
@@ -28,21 +32,21 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthLayout
-      title={<>Forgot your <span className="text-[#0866ff]">password?</span></>}
-      subtitle="Enter your email and we'll send you a link to reset it."
+      title={<AuthTitle id="forgot" />}
+      subtitle={t("auth.forgot.sub")}
     >
       {sentTo ? (
         <div className="rounded-xl bg-blue-50 p-4 text-sm text-gray-700" role="status">
-          A reset link is on its way to <b>{sentTo}</b>. Check your inbox (and spam folder). The link expires in 30 minutes.
+          {t("auth.forgot.sentA")} <b>{sentTo}</b>{t("auth.forgot.sentB")}
         </div>
       ) : (
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
-          <AuthField label="Email" type="email" autoComplete="email" placeholder="Email address" error={errors.email?.message} {...register("email", rules.email)} />
-          <PrimaryButton type="submit" loading={loading}>Send reset link</PrimaryButton>
+          <AuthField label={t("auth.email")} type="email" autoComplete="email" placeholder={t("auth.emailPh")} error={errors.email?.message} {...register("email", rules.email)} />
+          <PrimaryButton type="submit" loading={loading}>{t("auth.forgot.send")}</PrimaryButton>
         </form>
       )}
       <p className="mt-6 text-sm text-gray-600">
-        <Link href="/" className="font-semibold text-[#0866ff] hover:underline">Back to log in</Link>
+        <Link href="/" className="font-semibold text-[#0866ff] hover:underline">{t("auth.backLogin")}</Link>
       </p>
     </AuthLayout>
   )

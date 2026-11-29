@@ -3,6 +3,7 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 import toast from "react-hot-toast"
 import { getErrorMessage, invitesApi, usersApi } from "@/lib/api"
 import { getSocket } from "@/lib/socket"
+import { t } from "@/lib/i18n"
 import type { Contact, Invite, InviteTarget } from "@/types/index"
 
 interface ContactsContextValue {
@@ -50,7 +51,7 @@ export const ContactsProvider = ({ children }: { children: ReactNode }) => {
 
     useEffect(() => {
         load()
-            .catch((error) => toast.error(getErrorMessage(error, "Could not load your invite list")))
+            .catch((error) => toast.error(getErrorMessage(error, t("ctx.inviteListFailed"))))
             .finally(() => setLoading(false))
     }, [load])
 
@@ -61,7 +62,7 @@ export const ContactsProvider = ({ children }: { children: ReactNode }) => {
 
         const refresh = () => void load().catch(() => undefined)
         const onNew = () => {
-            toast("You have a new invite")
+            toast(t("ctx.newInvite"))
             refresh()
         }
 

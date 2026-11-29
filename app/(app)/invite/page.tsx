@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useContacts } from "@/context/ContactsContext"
 import useInviteAction from "@/hooks/useInviteAction"
+import useT from "@/hooks/useT"
 import { getErrorMessage } from "@/lib/api"
 import { ago, personOf } from "@/lib/invites"
 import { parseInviteTarget } from "@/lib/validation"
@@ -23,6 +24,7 @@ const Stat = ({ label, value, tone }: { label: string; value: number; tone: stri
  * for you. The full lists (pending / accepted / declined) and username search live in the side panel.
  */
 const InvitePage = () => {
+    const t = useT()
     const { received, sent, sendInvite, acceptInvite, declineInvite } = useContacts()
     const { busyId, run } = useInviteAction()
     const [value, setValue] = useState("")
@@ -44,13 +46,13 @@ const InvitePage = () => {
     const handleSend = async (e: FormEvent) => {
         e.preventDefault()
         const parsed = parseInviteTarget(value)
-        if ("error" in parsed) return void setError(parsed.error)
+        if ("error" in parsed) return void setError(t(parsed.error))
 
         setError("")
         setSending(true)
         try {
             await sendInvite(parsed.target)
-            toast.success("Invite sent")
+            toast.success(t("inv.toast.sent"))
             setValue("")
         } catch (err) {
             setError(getErrorMessage(err))
@@ -62,22 +64,21 @@ const InvitePage = () => {
     return (
         <div className="h-full overflow-y-auto bg-gray-50 pb-24 lg:pb-8">
             <div className="mx-auto max-w-2xl px-4 sm:px-6">
-                <h1 className="mt-6 text-2xl font-bold text-gray-900">Invite people</h1>
+                <h1 className="mt-6 text-2xl font-bold text-gray-900">{t("inv.title")}</h1>
                 <p className="mt-1 text-sm text-gray-500">
-                    You can only chat with people in your invite list. Invite someone by email or username; once they accept, they appear in People.
-                    Search usernames and follow all your invites in the side panel.
+                    {t("inv.intro")}
                 </p>
 
                 <section className="mt-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
                     <form onSubmit={handleSend} noValidate>
-                        <Label htmlFor="invite-target">Email or username</Label>
+                        <Label htmlFor="invite-target">{t("inv.emailOrUser")}</Label>
                         <div className="mt-1 flex flex-col gap-3 sm:flex-row">
                             <Input
                                 id="invite-target"
                                 autoComplete="off"
                                 autoCapitalize="none"
                                 spellCheck={false}
-                                placeholder="friend@example.com or @username"
+                                placeholder={t("inv.ph")}
                                 value={value}
                                 onChange={(e) => { setValue(e.target.value); if (error) setError("") }}
                                 aria-invalid={!!error}
@@ -88,26 +89,26 @@ const InvitePage = () => {
                                 disabled={sending || !value.trim()}
                                 className="inline-flex min-w-32 items-center justify-center rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                                {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Send invite"}
+                                {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : t("inv.send")}
                             </button>
                         </div>
                         {error && <p id="invite-error" role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
                     </form>
                 </section>
 
-                <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Invite summary">
-                    <Stat label="Waiting for you" value={stats.waiting} tone="text-red-600" />
-                    <Stat label="Sent, pending" value={stats.sent} tone="text-amber-600" />
-                    <Stat label="Accepted" value={stats.accepted} tone="text-green-600" />
-                    <Stat label="Declined" value={stats.declined} tone="text-gray-700" />
+                <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label={t("inv.summary")}>
+                    <Stat label={t("inv.stat.waiting")} value={stats.waiting} tone="text-red-600" />
+                    <Stat label={t("inv.stat.sentPending")} value={stats.sent} tone="text-amber-600" />
+                    <Stat label={t("inv.stat.accepted")} value={stats.accepted} tone="text-green-600" />
+                    <Stat label={t("inv.stat.declined")} value={stats.declined} tone="text-gray-700" />
                 </section>
 
                 <section className="mt-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-                    <h2 className="text-lg font-semibold text-gray-900">Waiting for your answer</h2>
-                    <p className="text-sm text-gray-500">People who want to chat with you.</p>
+                    <h2 className="text-lg font-semibold text-gray-900">{t("inv.waitingTitle")}</h2>
+                    <p className="text-sm text-gray-500">{t("inv.waitingDesc")}</p>
 
                     {waiting.length === 0 ? (
-                        <p className="mt-4 text-sm text-gray-500">No pending invites.</p>
+                        <p className="mt-4 text-sm text-gray-500">{t("inv.noneWaiting")}</p>
                     ) : (
                         <ul className="mt-4 divide-y divide-gray-100">
                             {waiting.map((invite) => (
@@ -116,17 +117,17 @@ const InvitePage = () => {
                                         type="button"
                                         disabled={busyId === invite.id}
                                         className={primaryBtn}
-                                        onClick={() => run(invite.id, () => acceptInvite(invite.id), "Invite accepted")}
+                                        onClick={() => run(invite.id, () => acceptInvite(invite.id), t("inv.toast.accepted"))}
                                     >
-                                        Accept
+                                        {t("inv.accept")}
                                     </button>
                                     <button
                                         type="button"
                                         disabled={busyId === invite.id}
                                         className={outlineBtn}
-                                        onClick={() => run(invite.id, () => declineInvite(invite.id), "Invite declined")}
+                                        onClick={() => run(invite.id, () => declineInvite(invite.id), t("inv.toast.declined"))}
                                     >
-                                        Decline
+                                        {t("inv.decline")}
                                     </button>
                                 </InviteRow>
                             ))}

@@ -1,7 +1,7 @@
-import { formatDistanceToNow } from "date-fns"
 import type { Invite } from "@/types/index"
 
-export const ago = (iso: string) => formatDistanceToNow(new Date(iso), { addSuffix: true })
+// Re-exported so existing imports keep working; it follows the app language (see lib/dates.ts).
+export { ago } from "@/lib/dates"
 
 /** The other person of an invite, in one shape (`user` is null while an invited email has no account). */
 export const personOf = (invite: Invite) => ({

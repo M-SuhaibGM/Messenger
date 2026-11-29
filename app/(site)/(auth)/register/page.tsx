@@ -6,7 +6,8 @@ import { useForm } from "react-hook-form"
 import toast from "react-hot-toast"
 import { useAuth } from "@/context/AuthContext"
 import { getErrorMessage } from "@/lib/api"
-import { matchesPassword, rules } from "@/lib/validation"
+import { makeRules, matchesPassword } from "@/lib/validation"
+import useT from "@/hooks/useT"
 import AuthField from "@/components/ui/AuthField"
 import PrimaryButton from "@/components/ui/PrimaryButton"
 import GoogleSignIn from "@/components/ui/GoogleSignIn"
@@ -14,6 +15,8 @@ import GoogleSignIn from "@/components/ui/GoogleSignIn"
 interface RegisterForm { name: string; email: string; password: string; confirm: string }
 
 export default function RegisterPage() {
+  const t = useT()
+  const rules = makeRules(t)
   const [loading, setLoading] = useState(false)
   const router = useRouter()
   const { status, register: signUp } = useAuth()
@@ -27,9 +30,9 @@ export default function RegisterPage() {
     setLoading(true)
     try {
       await signUp(name.trim(), email.trim(), password)
-      toast.success("Account created")
+      toast.success(t("auth.created"))
     } catch (error) {
-      toast.error(getErrorMessage(error, "Could not create the account"))
+      toast.error(getErrorMessage(error, t("auth.createFailed")))
     } finally {
       setLoading(false)
     }
@@ -38,20 +41,20 @@ export default function RegisterPage() {
   return (
     <>
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
-        <AuthField label="Name" autoComplete="name" placeholder="Full name" error={errors.name?.message} {...register("name", rules.name)} />
-        <AuthField label="Email" type="email" autoComplete="email" placeholder="Email address" error={errors.email?.message} {...register("email", rules.email)} />
-        <AuthField label="Password" type="password" autoComplete="new-password" placeholder="At least 8 characters, with a letter and a number" error={errors.password?.message} {...register("password", rules.newPassword)} />
-        <AuthField label="Confirm password" type="password" autoComplete="new-password" placeholder="Re-enter password" error={errors.confirm?.message} {...register("confirm", { required: "Please confirm your password", validate: (v) => matchesPassword(getValues("password"))(v) })} />
-        <PrimaryButton type="submit" loading={loading}>Sign Up</PrimaryButton>
+        <AuthField label={t("auth.name")} autoComplete="name" placeholder={t("auth.namePh")} error={errors.name?.message} {...register("name", rules.name)} />
+        <AuthField label={t("auth.email")} type="email" autoComplete="email" placeholder={t("auth.emailPh")} error={errors.email?.message} {...register("email", rules.email)} />
+        <AuthField label={t("auth.password")} type="password" autoComplete="new-password" placeholder={t("auth.newPasswordPh")} error={errors.password?.message} {...register("password", rules.newPassword)} />
+        <AuthField label={t("auth.confirm")} type="password" autoComplete="new-password" placeholder={t("auth.confirmPh")} error={errors.confirm?.message} {...register("confirm", { ...rules.confirmPassword, validate: (v) => matchesPassword(getValues("password"), t("val.password.mismatch"))(v) })} />
+        <PrimaryButton type="submit" loading={loading}>{t("auth.signup")}</PrimaryButton>
       </form>
 
       <div className="my-6 flex items-center gap-3 text-xs text-gray-400">
-        <span className="h-px flex-1 bg-gray-200" />or<span className="h-px flex-1 bg-gray-200" />
+        <span className="h-px flex-1 bg-gray-200" />{t("auth.or")}<span className="h-px flex-1 bg-gray-200" />
       </div>
       <GoogleSignIn text="signup_with" />
 
       <p className="mt-6 text-sm text-gray-600">
-        Already have an account? <Link href="/" className="font-semibold text-[#0866ff] hover:underline">Log in</Link>
+        {t("auth.hasAccount")} <Link href="/" className="font-semibold text-[#0866ff] hover:underline">{t("auth.loginLink")}</Link>
       </p>
     </>
   )

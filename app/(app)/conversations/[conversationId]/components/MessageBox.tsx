@@ -1,7 +1,8 @@
 import Avataar from "@/components/ui/Avataar";
 import { FullMessageType } from "@/types/index"
 import clsx from "clsx";
-import { format } from "date-fns";
+import { formatDate } from "@/lib/dates";
+import useT from "@/hooks/useT";
 import { useAuth } from "@/context/AuthContext";
 import Image from "next/image";
 
@@ -12,6 +13,7 @@ interface Props {
 
 const MessageBox = ({ isLast, data }: Props) => {
     const { user } = useAuth();
+    const t = useT();
     const isOwn = data?.senderId === user?.id;
     const seenList = (data?.seen || []).filter((u) => u.id !== data?.senderId).map((u) => u.name).join(', ');
     const container = clsx(
@@ -46,13 +48,13 @@ const MessageBox = ({ isLast, data }: Props) => {
                         {data.sender?.name}
                     </div>
                     <div className="text-xs text-gray-400">
-                        {format(new Date(data.createdAt), 'p')}
+                        {formatDate(data.createdAt, 'p')}
                     </div>
                 </div>
                 <div className={message}>
                     {data.image ? (
                         <Image
-                            alt='Image'
+                            alt={t('chat.imageAlt')}
                             height={200}
                             width={200}
                             src={data.image}
@@ -63,7 +65,7 @@ const MessageBox = ({ isLast, data }: Props) => {
                     )}
                 </div>
                 {isLast&& isOwn && seenList.length>0&&(<div className="text-xs font-light text-gray-500">
-                    {`Seen by ${seenList}`}
+                    {t("chat.seenBy", { names: seenList })}
                     </div>)}
             </div>
         </div>

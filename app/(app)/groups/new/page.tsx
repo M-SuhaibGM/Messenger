@@ -10,12 +10,14 @@ import Avataar from "@/components/ui/Avataar"
 import { Input } from "@/components/ui/input"
 import { useContacts } from "@/context/ContactsContext"
 import { useConversations } from "@/context/ConversationsContext"
+import useT from "@/hooks/useT"
 import { conversationsApi, getErrorMessage } from "@/lib/api"
 import { MAX_GROUP_NAME, MIN_GROUP_SIZE, MIN_OTHER_MEMBERS } from "@/lib/groups"
 
 /** Create a group from people in my invite list (accepted invites). Needs MIN_GROUP_SIZE people including me. */
 const Page = () => {
     const router = useRouter()
+    const t = useT()
     const { contacts } = useContacts()
     const { addConversation } = useConversations()
     const [name, setName] = useState("")
@@ -45,10 +47,10 @@ const Page = () => {
         setSelectedIds((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]))
 
     const hint = !nameOk
-        ? "Give your group a name"
+        ? t("groups.hintName")
         : missing > 0
-            ? `Pick ${missing} more ${missing === 1 ? "person" : "people"} (a group needs at least ${MIN_GROUP_SIZE} including you)`
-            : `${total} people including you`
+            ? t("groups.hintMore", { n: missing, min: MIN_GROUP_SIZE })
+            : t("groups.hintTotal", { n: total })
 
     const onSubmit = async (event: FormEvent) => {
         event.preventDefault()
@@ -57,10 +59,10 @@ const Page = () => {
         try {
             const group = await conversationsApi.createGroup({ name: name.trim(), members: selected.map((c) => c.id) })
             addConversation(group)
-            toast.success(`"${group.name ?? name.trim()}" created`)
+            toast.success(t("groups.created", { name: group.name ?? name.trim() }))
             router.push(`/groups/${group.id}`)
         } catch (error) {
-            toast.error(getErrorMessage(error, "Failed to create group. Please try again."))
+            toast.error(getErrorMessage(error, t("groups.createFailed")))
             setSubmitting(false)
         }
     }
@@ -68,26 +70,26 @@ const Page = () => {
     return (
         <form onSubmit={onSubmit} className="flex h-full flex-col bg-white">
             <div className="flex items-center gap-3 border-b px-4 py-3 shadow-sm lg:px-6">
-                <Link href="/groups" aria-label="Back to groups" className="text-sky-500 transition hover:text-sky-600 lg:hidden">
-                    <HiChevronLeft size={32} />
+                <Link href="/groups" aria-label={t("groups.back")} className="text-sky-500 transition hover:text-sky-600 lg:hidden">
+                    <HiChevronLeft size={32} className="rtl-flip" />
                 </Link>
                 <div>
-                    <h1 className="text-lg font-semibold text-gray-900">New group</h1>
-                    <p className="text-xs text-gray-500">Add people from your invite list</p>
+                    <h1 className="text-lg font-semibold text-gray-900">{t("groups.new")}</h1>
+                    <p className="text-xs text-gray-500">{t("groups.newSub")}</p>
                 </div>
             </div>
 
             {contacts.length < MIN_OTHER_MEMBERS ? (
                 <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
-                    <p className="text-base font-medium text-gray-900">You need at least {MIN_OTHER_MEMBERS} people in your invite list</p>
+                    <p className="text-base font-medium text-gray-900">{t("groups.needPeople", { n: MIN_OTHER_MEMBERS })}</p>
                     <p className="mt-1 max-w-sm text-sm text-gray-500">
-                        A group has at least {MIN_GROUP_SIZE} people including you. Invite friends first, then come back once they accept.
+                        {t("groups.needPeopleDesc", { min: MIN_GROUP_SIZE })}
                     </p>
                     <Link
                         href="/invite"
                         className="mt-5 rounded-full bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-700"
                     >
-                        Invite someone
+                        {t("people.inviteSomeone")}
                     </Link>
                 </div>
             ) : (
@@ -95,30 +97,30 @@ const Page = () => {
                     <div className="min-h-0 flex-1 overflow-y-auto">
                         <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-5 lg:px-6">
                             <div>
-                                <label htmlFor="group-name" className="mb-1.5 block text-sm font-medium text-gray-700">Group name</label>
+                                <label htmlFor="group-name" className="mb-1.5 block text-sm font-medium text-gray-700">{t("groups.name")}</label>
                                 <Input
                                     id="group-name"
                                     value={name}
                                     onChange={(e) => setName(e.target.value)}
                                     maxLength={MAX_GROUP_NAME}
-                                    placeholder="e.g. Weekend plans"
+                                    placeholder={t("groups.namePh")}
                                     autoComplete="off"
                                 />
                             </div>
 
                             <div>
                                 <p className="mb-1.5 text-sm font-medium text-gray-700">
-                                    Members <span className="font-normal text-gray-500">· you + {selected.length} selected</span>
+                                    {t("groups.members")} <span className="font-normal text-gray-500">· {t("groups.membersCount", { n: selected.length })}</span>
                                 </p>
                                 {selected.length > 0 && (
                                     <ul className="mb-3 flex flex-wrap gap-2">
                                         {selected.map((c) => (
-                                            <li key={c.id} className="flex items-center gap-1 rounded-full bg-sky-50 py-1 pl-3 pr-1.5 text-sm text-sky-900">
+                                            <li key={c.id} className="flex items-center gap-1 rounded-full bg-sky-50 py-1 ps-3 pe-1.5 text-sm text-sky-900">
                                                 {c.name}
                                                 <button
                                                     type="button"
                                                     onClick={() => toggle(c.id)}
-                                                    aria-label={`Remove ${c.name}`}
+                                                    aria-label={t("groups.remove", { name: c.name ?? "" })}
                                                     className="rounded-full p-0.5 text-sky-700 transition hover:bg-sky-100"
                                                 >
                                                     <X className="h-3.5 w-3.5" />
@@ -128,22 +130,22 @@ const Page = () => {
                                     </ul>
                                 )}
                                 <div className="relative">
-                                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden />
+                                    <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden />
                                     <Input
                                         type="search"
                                         value={query}
                                         onChange={(e) => setQuery(e.target.value)}
-                                        placeholder="Search your people"
-                                        aria-label="Search your people"
+                                        placeholder={t("groups.searchPeople")}
+                                        aria-label={t("groups.searchPeople")}
                                         autoComplete="off"
-                                        className="rounded-full bg-gray-100 pl-9"
+                                        className="rounded-full bg-gray-100 ps-9"
                                     />
                                 </div>
                             </div>
 
                             <ul>
                                 {results.length === 0 ? (
-                                    <li className="px-2 py-8 text-center text-sm text-gray-500">No one matches “{query.trim()}”.</li>
+                                    <li className="px-2 py-8 text-center text-sm text-gray-500">{t("people.noMatch", { q: query.trim() })}</li>
                                 ) : (
                                     results.map((c) => {
                                         const checked = selectedIds.includes(c.id)
@@ -155,7 +157,7 @@ const Page = () => {
                                                     aria-checked={checked}
                                                     onClick={() => toggle(c.id)}
                                                     className={clsx(
-                                                        "flex w-full items-center gap-3 rounded-lg p-3 text-left transition hover:bg-neutral-100",
+                                                        "flex w-full items-center gap-3 rounded-lg p-3 text-start transition hover:bg-neutral-100",
                                                         checked && "bg-neutral-100",
                                                     )}
                                                 >
@@ -190,7 +192,7 @@ const Page = () => {
                             className="inline-flex shrink-0 items-center gap-2 rounded-full bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                            {submitting ? "Creating…" : "Create group"}
+                            {submitting ? t("groups.creating") : t("groups.createBtn")}
                         </button>
                     </div>
                 </>

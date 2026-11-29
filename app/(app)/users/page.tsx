@@ -3,10 +3,12 @@ import Link from "next/link"
 import { HiChat } from "react-icons/hi"
 import { useAuth } from "@/context/AuthContext"
 import { useContacts } from "@/context/ContactsContext"
+import useT from "@/hooks/useT"
 
 const Page = () => {
     const { user } = useAuth()
     const { contacts } = useContacts()
+    const t = useT()
     const firstName = user?.name?.trim().split(/\s+/)[0]
 
     return (
@@ -17,22 +19,22 @@ const Page = () => {
                         <HiChat className="h-8 w-8" />
                     </div>
                     <h1 className="mt-6 text-3xl font-bold tracking-tight text-gray-900">
-                        Welcome{firstName ? `, ${firstName}` : ""}
+                        {firstName ? t("people.welcomeName", { name: firstName }) : t("people.welcome")}
                     </h1>
                     {contacts.length > 0 ? (
                         <p className="mt-2 text-base text-gray-600">
-                            Pick someone from the list to see their details and start a conversation.
+                            {t("people.pick")}
                         </p>
                     ) : (
                         <>
                             <p className="mt-2 text-base text-gray-600">
-                                Your invite list is empty. Invite someone, and once they accept you can chat with them.
+                                {t("people.emptyHome")}
                             </p>
                             <Link
                                 href="/invite"
                                 className="mt-5 rounded-full bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-700"
                             >
-                                Invite someone
+                                {t("people.inviteSomeone")}
                             </Link>
                         </>
                     )}

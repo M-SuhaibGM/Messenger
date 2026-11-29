@@ -10,6 +10,7 @@ import { ConversationsProvider } from "@/context/ConversationsContext"
 import { ContactsProvider, useContacts } from "@/context/ContactsContext"
 import { DrawerProvider } from "@/context/DrawerContext"
 import useFetch from "@/hooks/useFetch"
+import { t } from "@/lib/i18n"
 import { conversationsApi, getErrorMessage } from "@/lib/api"
 import SidePanel from "./SidePanel"
 
@@ -27,12 +28,12 @@ const Shell = ({ children }: { children: ReactNode }) => {
     const { data: conversations, error: conversationsError, loading: conversationsLoading } = useFetch(conversationsApi.list)
 
     useEffect(() => {
-        if (conversationsError) toast.error(getErrorMessage(conversationsError, "Could not load conversations"))
+        if (conversationsError) toast.error(getErrorMessage(conversationsError, t("conv.couldNotLoad")))
     }, [conversationsError])
 
     if (conversationsLoading || contactsLoading) return <LoadingModel />
 
-    const kind = pathname.startsWith("/groups") ? "groups" : pathname.startsWith("/users") ? "users" : pathname.startsWith("/invite") ? "invite" : "conversations"
+    const kind = pathname.startsWith("/groups") ? "groups" : pathname.startsWith("/users") ? "users" : pathname.startsWith("/invite") ? "invite" : pathname.startsWith("/profile") ? "profile" : pathname.startsWith("/settings") ? "settings" : "conversations"
     // On phones the list is its own screen; everywhere else the page content takes over.
     const mobileList = pathname === "/conversations" || pathname === "/groups" || pathname === "/users" || pathname === "/invite"
 

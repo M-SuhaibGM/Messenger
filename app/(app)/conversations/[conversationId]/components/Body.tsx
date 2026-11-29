@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import useConversation from "@/hooks/useConversation";
+import useT from "@/hooks/useT";
 import useOutbox from "@/hooks/useOutbox";
 import { useAuth } from "@/context/AuthContext";
 import { conversationsApi, getErrorMessage } from "@/lib/api";
@@ -23,6 +24,7 @@ interface Props {
   initialHasMore: boolean;
 }
 const Body = ({ initialMessages, initialHasMore }: Props) => {
+  const t = useT();
   const [messages, setmessages] = useState(initialMessages);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loadingOlder, setLoadingOlder] = useState(false);
@@ -99,7 +101,7 @@ const Body = ({ initialMessages, initialHasMore }: Props) => {
       setmessages((current) => mergeById(res.messages, current));
       setHasMore(res.hasMore);
     } catch (error) {
-      toast.error(getErrorMessage(error, "Could not load older messages"));
+      toast.error(getErrorMessage(error, t("chat.loadOlderFailed")));
     } finally {
       setLoadingOlder(false);
     }
@@ -114,7 +116,7 @@ const Body = ({ initialMessages, initialHasMore }: Props) => {
             disabled={loadingOlder}
             className="text-xs text-sky-600 hover:text-sky-700 bg-sky-50 rounded-full px-3 py-1 disabled:opacity-50"
           >
-            {loadingOlder ? "Loading…" : "Load older messages"}
+            {loadingOlder ? t("common.loading") : t("chat.loadOlder")}
           </button>
         </div>
       )}

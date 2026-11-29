@@ -2,7 +2,8 @@
 import { useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { format } from "date-fns"
+import { formatDate } from "@/lib/dates";
+import useT from "@/hooks/useT";
 import { FullConversationType } from "@/types/index";
 import useOtherUser from "@/hooks/useOtherUser";
 import clsx from "clsx";
@@ -17,6 +18,7 @@ interface Props {
 
 const ConversationBox = ({ data, selected }: Props) => {
     const router = useRouter()
+    const t = useT()
     const otherUser = useOtherUser(data)
     const { user: me } = useAuth();
 
@@ -44,15 +46,15 @@ const ConversationBox = ({ data, selected }: Props) => {
 
     const lastMessageText = useMemo(() => {
         if (lastMessage?.image) {
-            return 'Sent an Image'
+            return t('conv.sentImage')
         }
         if (lastMessage?.body) {
             return lastMessage.body;
         }
-        return 'Started a conversation'
-    }, [lastMessage])
+        return t('conv.started')
+    }, [lastMessage, t])
     return (
-        <div className={clsx("w-full relative flex items-center space-x-3 hover:bg-neutral-100 rounded-lg transition cursor-pointer p-3", selected ? "bg-neutral-100" : "bg-white")} onClick={handleClick}>
+        <div className={clsx("w-full relative flex items-center gap-3 hover:bg-neutral-100 rounded-lg transition cursor-pointer p-3", selected ? "bg-neutral-100" : "bg-white")} onClick={handleClick}>
             {data.isGroup ? (<AvatarGroup users={data.users} />) : (<Avataar user={otherUser} />)}
 
             <div className="min-w-0 flex-1">
@@ -63,7 +65,7 @@ const ConversationBox = ({ data, selected }: Props) => {
                         </p>
                         {lastMessage?.createdAt && (
                             <p className="text-xs text-gray-400 font-light">
-                                {format(new Date(lastMessage.createdAt), 'p')}
+                                {formatDate(lastMessage.createdAt, 'p')}
                             </p>
                         )}
                     </div>

@@ -7,12 +7,14 @@ import Avataar from "./Avataar";
 import useConversation from "@/hooks/useConversation";
 import useRoute from "@/hooks/useRoute"
 import { useAuth } from "@/context/AuthContext";
+import useT from "@/hooks/useT";
 
 const MobileSidebar = () => {
     const routes = useRoute();
     const { isOpen } = useConversation();
     const { user } = useAuth();
     const pathname = usePathname();
+    const t = useT();
 
     // Hidden inside a chat and on the create-group page (it has its own bottom bar).
     if (isOpen || pathname === "/groups/new") {
@@ -26,7 +28,7 @@ const MobileSidebar = () => {
             {user && (
                 <Link
                     href="/profile"
-                    aria-label="Your profile"
+                    aria-label={t("nav.profile")}
                     className={clsx("flex items-center justify-center p-3 pt-3.5 hover:bg-gray-100", pathname === "/profile" && "bg-gray-100")}
                 >
                     <Avataar user={user} />

@@ -1,6 +1,7 @@
 import useOtherUser from "@/hooks/useOtherUser"
 import { Conversation, User } from "@/types/index"
-import { format } from "date-fns"
+import { formatDate } from "@/lib/dates"
+import useT from "@/hooks/useT"
 import { Fragment, useMemo } from "react"
 import { Dialog, Transition } from "@headlessui/react"
 import { IoClose, IoTrash } from 'react-icons/io5'
@@ -34,6 +35,7 @@ interface Props {
 }
 
 const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
+    const t = useT()
     const [loading, setloading] = useState(false)
     const otherUser = useOtherUser(data)
     const { conversationId } = useConversation()
@@ -41,7 +43,7 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
     const isActive = !!otherUser?.id && members.includes(otherUser.id);
    
     const joinedData = useMemo(() => {
-        return format(new Date(otherUser.createdAt), 'PP') // Changed 'pp' to 'PP'
+        return formatDate(otherUser.createdAt, 'PP')
     }, [otherUser.createdAt])
 
     const title = useMemo(() => {
@@ -50,13 +52,13 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
 
     const statusText = useMemo(() => {
         if (data.isGroup) {
-            return `${data.users.length} members`
+            return t('chat.members', { n: data.users.length })
         }
-        return isActive ? 'Active' : 'Offline';
-    }, [data,isActive])
+        return isActive ? t('chat.active') : t('chat.offline');
+    }, [data, isActive, t])
 
     const joinedDate = useMemo(() => {
-        return format(new Date(data.createdAt), 'PP') // Changed 'pp' to 'PP'
+        return formatDate(data.createdAt, 'PP')
     }, [data.createdAt])
 
     const onDelete = () => {
@@ -64,10 +66,10 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
         conversationsApi.remove(conversationId)
             .then(() => {
                 isClose()
-                toast.success("Chat Deleted")
+                toast.success(t("drawer.deleted"))
             })
             .catch((error: unknown) => {
-                toast.error(getErrorMessage(error, 'Error deleting conversation'))
+                toast.error(getErrorMessage(error, t('drawer.deleteFailed')))
             })
             .finally(() => setloading(false));
 
@@ -91,27 +93,27 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
 
                     <div className="fixed inset-0 overflow-hidden">
                         <div className="absolute inset-0 overflow-hidden">
-                            <div className="fixed inset-y-0 right-0 flex max-w-full pl-10">
+                            <div className="fixed inset-y-0 end-0 flex max-w-full ps-10">
                                 <Transition.Child
                                     as={Fragment}
                                     enter="transform transition ease-in-out duration-500"
-                                    enterFrom="translate-x-full"
+                                    enterFrom="translate-x-full rtl:-translate-x-full"
                                     enterTo="translate-x-0"
                                     leave="transform transition ease-in-out duration-500"
                                     leaveFrom="translate-x-0"
-                                    leaveTo="translate-x-full"
+                                    leaveTo="translate-x-full rtl:-translate-x-full"
                                 >
                                     <Dialog.Panel className="pointer-events-auto w-screen max-w-md">
                                         <div className="flex h-full flex-col overflow-y-scroll bg-white py-6 shadow-xl">
                                             <div className="px-4 sm:px-6">
                                                 <div className="flex items-start justify-end">
-                                                    <div className="ml-3 flex h-7 items-center">
+                                                    <div className="ms-3 flex h-7 items-center">
                                                         <button
                                                             type="button"
                                                             onClick={isClose}
                                                             className="rounded-md bg-white text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2"
                                                         >
-                                                            <span className="sr-only">Close panel</span>
+                                                            <span className="sr-only">{t("drawer.close")}</span>
                                                             <IoClose className="h-6 w-6" aria-hidden="true" />
                                                         </button>
                                                     </div>
@@ -134,7 +136,7 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
                                                                 <IoTrash size={20} />
                                                             </AlertDialogTrigger>
                                                         </div>
-                                                        <div className="text-sm font-light text-neutral-600">Delete</div>
+                                                        <div className="text-sm font-light text-neutral-600">{t("drawer.delete")}</div>
                                                     </div>
                                                 </div>
                                                 <div className="w-full pt-5">
@@ -143,7 +145,7 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
                                                             <>
                                                                 <div className="sm:grid sm:grid-cols-3 sm:gap-4">
                                                                     <dt className="text-sm font-medium text-gray-500">
-                                                                        Members
+                                                                        {t("drawer.members")}
                                                                     </dt>
                                                                     <dd className="mt-1 text-sm text-gray-900 sm:col-span-2">
                                                                         {data.users.map((user) => user.name).join(" ,  ")}
@@ -151,7 +153,7 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
                                                                 </div>
                                                                 <div className="sm:grid sm:grid-cols-3 sm:gap-4">
                                                                     <dt className="text-sm font-medium text-gray-500">
-                                                                        Email
+                                                                        {t("drawer.email")}
                                                                     </dt>
                                                                     <dd className="mt-1 text-sm text-gray-900 sm:col-span-2">
                                                                         {data.users.map((user) => user.email).join(" ,  ")}
@@ -159,10 +161,10 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
                                                                 </div>
                                                                 <div className="sm:grid sm:grid-cols-3 sm:gap-4">
                                                                     <dt className="text-sm font-medium text-gray-500">
-                                                                        Created By
+                                                                        {t("drawer.createdBy")}
                                                                     </dt>
                                                                     <dd className="mt-1 text-sm text-gray-900 sm:col-span-2">
-                                                                        {data.Creater} at<div className="text-xs font-light text-gray-500"> {joinedDate}</div>
+                                                                        {data.Creater}<div className="text-xs font-light text-gray-500"> {joinedDate}</div>
                                                                     </dd>
                                                                 </div>
                                                             </>
@@ -171,7 +173,7 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
                                                             <>
                                                                 <div className="sm:grid sm:grid-cols-3 sm:gap-4">
                                                                     <dt className="text-sm font-medium text-gray-500">
-                                                                        Email
+                                                                        {t("drawer.email")}
                                                                     </dt>
                                                                     <dd className="mt-1 text-sm text-gray-900 sm:col-span-2">
                                                                         {otherUser.email}
@@ -179,7 +181,7 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
                                                                 </div>
                                                                 <div className="sm:grid sm:grid-cols-3 sm:gap-4">
                                                                     <dt className="text-sm font-medium text-gray-500">
-                                                                        Joined
+                                                                        {t("drawer.joined")}
                                                                     </dt>
                                                                     <dd className="mt-1 text-sm text-gray-900 sm:col-span-2">
                                                                         <time dateTime={joinedData}>
@@ -201,14 +203,14 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
 
                     <AlertDialogContent>
                         <AlertDialogHeader>
-                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                            <AlertDialogTitle>{t("drawer.sure")}</AlertDialogTitle>
                             <AlertDialogDescription>
-                                This action cannot be undone. This will permanently delete the account and remove your data from our servers.
+                                {t("drawer.confirmDesc")}
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <Button disabled={loading} onClick={onDelete} variant='outline' className="bg-red-500 text-white hover:bg-red-600">Delete  {loading && <Loader2 className="animate-spin h-3 w-3" />}</Button>
+                            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+                            <Button disabled={loading} onClick={onDelete} variant='outline' className="bg-red-500 text-white hover:bg-red-600">{t("drawer.delete")} {loading && <Loader2 className="animate-spin h-3 w-3" />}</Button>
                         </AlertDialogFooter>
                     </AlertDialogContent>
                 </AlertDialog>

@@ -4,6 +4,7 @@ import { GoogleOAuthProvider } from "@react-oauth/google"
 import toast from "react-hot-toast"
 import { AUTH_LOGOUT_EVENT, authApi, refreshSession } from "@/lib/api"
 import { tokenStore } from "@/lib/tokenStore"
+import { t } from "@/lib/i18n"
 import { connectSocket, disconnectSocket } from "@/lib/socket"
 import type { AuthResponse, User } from "@/types/index"
 
@@ -60,7 +61,7 @@ const Provider = ({ children }: { children: ReactNode }) => {
             .then((session) => (session ? startSession(session) : endSession()))
             .catch(() => {
                 // Backend unreachable (e.g. waking up): keep the token, ask to retry.
-                toast.error("Cannot reach the server. Please try again in a moment.")
+                toast.error(t("common.cannotReachMoment"))
                 setStatus("unauthenticated")
             })
     }, [startSession, endSession])

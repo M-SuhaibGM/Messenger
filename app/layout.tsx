@@ -3,6 +3,8 @@ import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import ToastaerContext from "@/context/ToastaerContext";
 import ActiveStatus from "@/components/ui/ActiveStatus";
+import PrefsSync from "@/components/ui/PrefsSync";
+import { PRE_PAINT_SCRIPT } from "@/lib/prefs";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -54,7 +56,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    // suppressHydrationWarning: the pre-paint script below sets class/lang/dir from the saved preferences.
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: PRE_PAINT_SCRIPT }} />
+      </head>
       <body >
         <script
           type="application/ld+json"
@@ -63,6 +69,7 @@ export default function RootLayout({
         <AuthProvider>
           <ToastaerContext />
           <ActiveStatus/>
+          <PrefsSync />
           {children}
         </AuthProvider>
       </body>

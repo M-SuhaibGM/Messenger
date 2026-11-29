@@ -7,6 +7,8 @@ import DrawerToggle from "@/components/shell/DrawerToggle"
 import { Input } from "@/components/ui/input"
 import { useContacts } from "@/context/ContactsContext"
 import useInviteAction from "@/hooks/useInviteAction"
+import useT from "@/hooks/useT"
+import type { Key } from "@/lib/i18n"
 import { usersApi } from "@/lib/api"
 import { ago, personOf, toEntries, type InviteEntry } from "@/lib/invites"
 import { EMAIL_RE } from "@/lib/validation"
@@ -15,10 +17,10 @@ import InviteRow, { outlineBtn, primaryBtn, StatusChip } from "./InviteRow"
 
 type Tab = "pending" | "accepted" | "declined"
 
-const TABS: { id: Tab; label: string }[] = [
-    { id: "pending", label: "Pending" },
-    { id: "accepted", label: "Accepted" },
-    { id: "declined", label: "Declined" },
+const TABS: { id: Tab; label: Key }[] = [
+    { id: "pending", label: "inv.tab.pending" },
+    { id: "accepted", label: "inv.tab.accepted" },
+    { id: "declined", label: "inv.tab.declined" },
 ]
 
 const STATUS_OF: Record<Tab, "PENDING" | "ACCEPTED" | "DECLINED"> = {
@@ -27,14 +29,15 @@ const STATUS_OF: Record<Tab, "PENDING" | "ACCEPTED" | "DECLINED"> = {
     declined: "DECLINED",
 }
 
-const EMPTY_TEXT: Record<Tab, string> = {
-    pending: "No pending invites. Search a username above to invite someone.",
-    accepted: "No one has accepted yet. Accepted invites show up here and in People.",
-    declined: "No declined invites.",
+const EMPTY_TEXT: Record<Tab, Key> = {
+    pending: "inv.empty.pending",
+    accepted: "inv.empty.accepted",
+    declined: "inv.empty.declined",
 }
 
 /** Invite sidebar: find people by username, then follow every invite (pending, accepted, declined). */
 const InviteList = () => {
+    const t = useT()
     const { received, sent, sendInvite, acceptInvite, declineInvite, cancelInvite } = useContacts()
     const { busyId, run } = useInviteAction()
     const [query, setQuery] = useState("")
@@ -62,41 +65,41 @@ const InviteList = () => {
 
         if (invite.status === "PENDING" && incoming) {
             return (
-                <InviteRow key={invite.id} {...person} detail={`Wants to chat · ${ago(invite.createdAt)}`}>
-                    <button type="button" disabled={busy} className={primaryBtn} onClick={() => run(invite.id, () => acceptInvite(invite.id), "Invite accepted")}>Accept</button>
-                    <button type="button" disabled={busy} className={outlineBtn} onClick={() => run(invite.id, () => declineInvite(invite.id), "Invite declined")}>Decline</button>
+                <InviteRow key={invite.id} {...person} detail={t("inv.wantsToChat", { when: ago(invite.createdAt) })}>
+                    <button type="button" disabled={busy} className={primaryBtn} onClick={() => run(invite.id, () => acceptInvite(invite.id), t("inv.toast.accepted"))}>{t("inv.accept")}</button>
+                    <button type="button" disabled={busy} className={outlineBtn} onClick={() => run(invite.id, () => declineInvite(invite.id), t("inv.toast.declined"))}>{t("inv.decline")}</button>
                 </InviteRow>
             )
         }
         if (invite.status === "PENDING") {
             return (
-                <InviteRow key={invite.id} {...person} detail={`${person.userId ? "" : `${person.email} · `}Sent ${ago(invite.createdAt)}`}>
-                    <button type="button" disabled={busy} className={outlineBtn} onClick={() => run(invite.id, () => cancelInvite(invite.id), "Invite cancelled")}>Cancel</button>
+                <InviteRow key={invite.id} {...person} detail={`${person.userId ? "" : `${person.email} · `}${t("inv.sentWhen", { when: ago(invite.createdAt) })}`}>
+                    <button type="button" disabled={busy} className={outlineBtn} onClick={() => run(invite.id, () => cancelInvite(invite.id), t("inv.toast.cancelled"))}>{t("inv.cancel")}</button>
                 </InviteRow>
             )
         }
         if (invite.status === "ACCEPTED") {
             return (
-                <InviteRow key={invite.id} {...person} detail={`Connected ${ago(invite.acceptedAt ?? invite.createdAt)}`}>
-                    {link ? <Link href={link} className={primaryBtn}>Message</Link> : <StatusChip tone="green">Accepted</StatusChip>}
+                <InviteRow key={invite.id} {...person} detail={t("inv.connected", { when: ago(invite.acceptedAt ?? invite.createdAt) })}>
+                    {link ? <Link href={link} className={primaryBtn}>{t("inv.message")}</Link> : <StatusChip tone="green">{t("inv.chipAccepted")}</StatusChip>}
                 </InviteRow>
             )
         }
         // DECLINED
         const when = ago(invite.declinedAt ?? invite.createdAt)
         return incoming ? (
-            <InviteRow key={invite.id} {...person} detail={`You declined ${when}`}>
-                <button type="button" disabled={busy} className={outlineBtn} onClick={() => run(invite.id, () => acceptInvite(invite.id), "Invite accepted")}>Accept</button>
+            <InviteRow key={invite.id} {...person} detail={t("inv.youDeclined", { when })}>
+                <button type="button" disabled={busy} className={outlineBtn} onClick={() => run(invite.id, () => acceptInvite(invite.id), t("inv.toast.accepted"))}>{t("inv.accept")}</button>
             </InviteRow>
         ) : (
-            <InviteRow key={invite.id} {...person} detail={`Declined your invite ${when}`}>
+            <InviteRow key={invite.id} {...person} detail={t("inv.declinedYours", { when })}>
                 <button
                     type="button"
                     disabled={busy}
                     className={outlineBtn}
-                    onClick={() => run(invite.id, () => sendInvite({ email: invite.email }), "Invite sent again")}
+                    onClick={() => run(invite.id, () => sendInvite({ email: invite.email }), t("inv.toast.sentAgain"))}
                 >
-                    Invite again
+                    {t("inv.inviteAgain")}
                 </button>
             </InviteRow>
         )
@@ -105,21 +108,21 @@ const InviteList = () => {
     return (
         <div className="flex h-full flex-col">
             <div className="flex items-center justify-between gap-2 px-5 py-4">
-                <div className="text-2xl font-bold text-neutral-800">Invites</div>
+                <div className="text-2xl font-bold text-neutral-800">{t("inv.list.title")}</div>
                 <DrawerToggle />
             </div>
 
             <div className="px-5 pb-3">
                 <div className="relative">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden />
+                    <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden />
                     <Input
                         type="search"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        placeholder="Search username to invite"
-                        aria-label="Search people by username"
+                        placeholder={t("inv.searchPh")}
+                        aria-label={t("inv.searchAria")}
                         autoComplete="off"
-                        className="rounded-full bg-gray-100 pl-9"
+                        className="rounded-full bg-gray-100 ps-9"
                     />
                 </div>
             </div>
@@ -128,7 +131,7 @@ const InviteList = () => {
                 <SearchResults query={query} />
             ) : (
                 <>
-                    <div role="tablist" aria-label="Invite status" className="mx-5 mb-2 flex gap-1 rounded-full bg-gray-100 p-1">
+                    <div role="tablist" aria-label={t("inv.statusAria")} className="mx-5 mb-2 flex gap-1 rounded-full bg-gray-100 p-1">
                         {TABS.map(({ id, label }) => (
                             <button
                                 key={id}
@@ -141,8 +144,8 @@ const InviteList = () => {
                                     tab === id ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-900",
                                 )}
                             >
-                                {label}
-                                <span className={clsx("ml-1", id === "pending" && counts.pending > 0 && tab !== id ? "text-red-500" : "text-gray-400")}>
+                                {t(label)}
+                                <span className={clsx("ms-1", id === "pending" && counts.pending > 0 && tab !== id ? "text-red-500" : "text-gray-400")}>
                                     {counts[id]}
                                 </span>
                             </button>
@@ -151,11 +154,11 @@ const InviteList = () => {
 
                     <div role="tabpanel" className="min-h-0 flex-1 overflow-y-auto px-5 pb-20 lg:pb-4">
                         {visible.length === 0 ? (
-                            <p className="px-2 py-10 text-center text-sm text-gray-500">{EMPTY_TEXT[tab]}</p>
+                            <p className="px-2 py-10 text-center text-sm text-gray-500">{t(EMPTY_TEXT[tab])}</p>
                         ) : tab === "pending" ? (
                             <>
-                                <Section title="Received" count={incomingPending.length}>{incomingPending.map(renderEntry)}</Section>
-                                <Section title="Sent" count={outgoingPending.length}>{outgoingPending.map(renderEntry)}</Section>
+                                <Section title={t("inv.received")} count={incomingPending.length}>{incomingPending.map(renderEntry)}</Section>
+                                <Section title={t("inv.sentSection")} count={outgoingPending.length}>{outgoingPending.map(renderEntry)}</Section>
                             </>
                         ) : (
                             <ul>{visible.map(renderEntry)}</ul>
@@ -177,6 +180,7 @@ const Section = ({ title, count, children }: { title: string; count: number; chi
 
 /** Live username search (debounced). Typing an email offers to invite that address instead. */
 const SearchResults = ({ query }: { query: string }) => {
+    const t = useT()
     const { received, sendInvite, acceptInvite } = useContacts()
     const { busyId, run } = useInviteAction()
     const [state, setState] = useState<{ q: string; results: UserSearchResult[]; failed: boolean } | null>(null)
@@ -203,11 +207,11 @@ const SearchResults = ({ query }: { query: string }) => {
         setState((s) => s && { ...s, results: s.results.map((r) => (r.id === id ? { ...r, relation } : r)) })
 
     const invite = async (user: UserSearchResult) => {
-        if (await run(user.id, () => sendInvite({ username: user.username }), `Invite sent to @${user.username}`)) setRelation(user.id, "invited")
+        if (await run(user.id, () => sendInvite({ username: user.username }), t("inv.toast.sentToUser", { username: user.username }))) setRelation(user.id, "invited")
     }
     const accept = async (user: UserSearchResult) => {
         const incoming = received.find((i) => i.user?.id === user.id && i.status !== "ACCEPTED")
-        if (incoming && (await run(user.id, () => acceptInvite(incoming.id), "Invite accepted"))) setRelation(user.id, "connected")
+        if (incoming && (await run(user.id, () => acceptInvite(incoming.id), t("inv.toast.accepted")))) setRelation(user.id, "connected")
     }
 
     const loading = !isEmail && !tooShort && state?.q !== q
@@ -216,36 +220,36 @@ const SearchResults = ({ query }: { query: string }) => {
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-20 lg:pb-4" aria-live="polite">
             {isEmail ? (
                 <ul>
-                    <InviteRow name={q} detail="Invite by email address">
+                    <InviteRow name={q} detail={t("inv.byEmail")}>
                         <button
                             type="button"
                             disabled={busyId === q}
                             className={primaryBtn}
-                            onClick={() => run(q, () => sendInvite({ email: q }), `Invite sent to ${q}`)}
+                            onClick={() => run(q, () => sendInvite({ email: q }), t("inv.toast.sentToEmail", { email: q }))}
                         >
-                            Invite
+                            {t("inv.invite")}
                         </button>
                     </InviteRow>
                 </ul>
             ) : tooShort ? (
-                <p className="px-2 py-10 text-center text-sm text-gray-500">Type at least 2 characters of a username.</p>
+                <p className="px-2 py-10 text-center text-sm text-gray-500">{t("inv.tooShort")}</p>
             ) : loading ? (
-                <div className="flex justify-center py-10 text-gray-400"><Loader2 className="h-5 w-5 animate-spin" aria-label="Searching" /></div>
+                <div className="flex justify-center py-10 text-gray-400"><Loader2 className="h-5 w-5 animate-spin" aria-label={t("inv.searching")} /></div>
             ) : state?.failed ? (
-                <p className="px-2 py-10 text-center text-sm text-red-600">Search failed. Please try again.</p>
+                <p className="px-2 py-10 text-center text-sm text-red-600">{t("inv.searchFailed")}</p>
             ) : state && state.results.length === 0 ? (
-                <p className="px-2 py-10 text-center text-sm text-gray-500">No username starts with “{q}”.</p>
+                <p className="px-2 py-10 text-center text-sm text-gray-500">{t("inv.noUsername", { q })}</p>
             ) : (
                 <ul>
                     {state?.results.map((user) => (
                         <InviteRow key={user.id} name={user.name || user.username} username={user.username} image={user.image} detail={user.role ?? undefined}>
-                            {user.relation === "none" && <button type="button" disabled={busyId === user.id} className={primaryBtn} onClick={() => invite(user)}>Invite</button>}
-                            {user.relation === "declined_by_them" && <button type="button" disabled={busyId === user.id} className={outlineBtn} onClick={() => invite(user)}>Invite again</button>}
-                            {user.relation === "invited" && <StatusChip tone="amber">Pending</StatusChip>}
+                            {user.relation === "none" && <button type="button" disabled={busyId === user.id} className={primaryBtn} onClick={() => invite(user)}>{t("inv.invite")}</button>}
+                            {user.relation === "declined_by_them" && <button type="button" disabled={busyId === user.id} className={outlineBtn} onClick={() => invite(user)}>{t("inv.inviteAgain")}</button>}
+                            {user.relation === "invited" && <StatusChip tone="amber">{t("inv.chipPending")}</StatusChip>}
                             {(user.relation === "invited_you" || user.relation === "declined_you") && (
-                                <button type="button" disabled={busyId === user.id} className={primaryBtn} onClick={() => accept(user)}>Accept</button>
+                                <button type="button" disabled={busyId === user.id} className={primaryBtn} onClick={() => accept(user)}>{t("inv.accept")}</button>
                             )}
-                            {user.relation === "connected" && <Link href={`/users/${user.id}`} className={primaryBtn}>Message</Link>}
+                            {user.relation === "connected" && <Link href={`/users/${user.id}`} className={primaryBtn}>{t("inv.message")}</Link>}
                         </InviteRow>
                     ))}
                 </ul>

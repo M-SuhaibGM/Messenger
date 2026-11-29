@@ -1,7 +1,6 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import toast from "react-hot-toast"
-import { format } from "date-fns"
 import { HiArrowLeftOnRectangle, HiCamera, HiTrash } from "react-icons/hi2"
 import { Check, Loader2, X } from "lucide-react"
 import ProfileSkeleton from "@/components/skeletons/ProfileSkeleton"
@@ -19,7 +18,9 @@ import { buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useAuth } from "@/context/AuthContext"
+import useT from "@/hooks/useT"
 import { getErrorMessage, uploadApi, usersApi } from "@/lib/api"
+import { formatDate } from "@/lib/dates"
 import { cn } from "@/lib/utils"
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -34,6 +35,7 @@ const countChars = (v: string) => Array.from(v).length
 type UsernameState = { status: "idle" | "checking" | "ok" | "error"; message?: string }
 
 const ProfilePage = () => {
+    const t = useT()
     const { user, setUser, logout } = useAuth()
     const fileRef = useRef<HTMLInputElement>(null)
     const [name, setName] = useState(user?.name ?? "")
@@ -55,14 +57,14 @@ const ProfilePage = () => {
     useEffect(() => {
         if (!cleanUsername || cleanUsername === currentUsername) return setUsernameState({ status: "idle" })
         if (!USERNAME_RE.test(cleanUsername)) {
-            return setUsernameState({ status: "error", message: "3-30 characters: letters, numbers, \"_\" or \".\"" })
+            return setUsernameState({ status: "error", message: t("profile.usernameInvalid") })
         }
         setUsernameState({ status: "checking" })
         let cancelled = false
         const timer = setTimeout(() => {
             usersApi.usernameAvailable(cleanUsername)
                 .then((res) => {
-                    if (!cancelled) setUsernameState(res.available ? { status: "ok", message: "Username is available" } : { status: "error", message: res.reason })
+                    if (!cancelled) setUsernameState(res.available ? { status: "ok", message: t("profile.usernameAvailable") } : { status: "error", message: res.reason })
                 })
                 .catch(() => { if (!cancelled) setUsernameState({ status: "idle" }) })
         }, 400)
@@ -70,13 +72,13 @@ const ProfilePage = () => {
             cancelled = true
             clearTimeout(timer)
         }
-    }, [cleanUsername, currentUsername])
+    }, [cleanUsername, currentUsername, t])
 
     if (!user) return <ProfileSkeleton />
 
-    const phoneError = phone.trim() && !PHONE_RE.test(phone.trim()) ? "Enter a valid phone number, e.g. +92 300 1234567" : null
+    const phoneError = phone.trim() && !PHONE_RE.test(phone.trim()) ? t("profile.phoneInvalid") : null
     const bioLength = countChars(cleanBio(bio))
-    const bioError = bioLength > BIO_MAX ? `Bio can be at most ${BIO_MAX} characters` : null
+    const bioError = bioLength > BIO_MAX ? t("profile.bioTooLong", { max: BIO_MAX }) : null
     const usernameEmpty = !!currentUsername && !cleanUsername
 
     const changes = {
@@ -94,15 +96,15 @@ const ProfilePage = () => {
         const picked = e.target.files?.[0]
         e.target.value = ""
         if (!picked) return
-        if (!picked.type.startsWith("image/")) return void toast.error("Please choose an image file")
-        if (picked.size > MAX_IMAGE_BYTES) return void toast.error("Image is too large (max 5 MB)")
+        if (!picked.type.startsWith("image/")) return void toast.error(t("common.chooseImage"))
+        if (picked.size > MAX_IMAGE_BYTES) return void toast.error(t("common.imageTooLarge"))
 
         setPreview(URL.createObjectURL(picked))
         setUploading(true)
         try {
             const image = await uploadApi.image(picked)
             setUser(await usersApi.updateMe({ image }))
-            toast.success("Profile photo updated")
+            toast.success(t("profile.photoUpdated"))
         } catch (error) {
             toast.error(getErrorMessage(error))
         } finally {
@@ -125,7 +127,7 @@ const ProfilePage = () => {
             setRole(updated.role ?? "")
             setBio(updated.bio ?? "")
             setPhone(updated.phone ?? "")
-            toast.success("Profile updated")
+            toast.success(t("profile.updated"))
         } catch (error) {
             toast.error(getErrorMessage(error))
         } finally {
@@ -143,7 +145,7 @@ const ProfilePage = () => {
         try {
             await usersApi.removeMe()
             setConfirm(null)
-            toast.success("Your account was deleted")
+            toast.success(t("profile.deleted"))
             await logout() // clears the local session; the server session is already gone
         } catch (error) {
             toast.error(getErrorMessage(error))
@@ -154,7 +156,7 @@ const ProfilePage = () => {
     return (
         <div className="h-full overflow-y-auto bg-gray-50 pb-24 lg:pb-8">
             <div className="mx-auto max-w-2xl px-4 sm:px-6">
-                <div className="mt-6 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+                <div id="profile-top" className="mt-6 scroll-mt-6 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
                     <div className="h-28 bg-gradient-to-r from-sky-400 via-sky-500 to-blue-600 sm:h-36" />
 
                     <div className="px-6 pb-6">
@@ -178,39 +180,40 @@ const ProfilePage = () => {
                                 onChange={handleImageChange}
                             />
                             <button
+                                id="profile-photo"
                                 type="button"
                                 disabled={uploading}
                                 onClick={() => fileRef.current?.click()}
                                 className="inline-flex items-center gap-2 rounded-full bg-sky-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-700 disabled:opacity-60"
                             >
                                 <HiCamera className="h-4 w-4" />
-                                {uploading ? "Uploading…" : "Change photo"}
+                                {uploading ? t("profile.uploading") : t("profile.changePhoto")}
                             </button>
                         </div>
 
-                        <h1 className="mt-4 text-2xl font-bold text-gray-900">{user.name || "Your profile"}</h1>
+                        <h1 className="mt-4 text-2xl font-bold text-gray-900">{user.name || t("profile.yourProfile")}</h1>
                         <p className="text-sm text-gray-500">
-                            {user.username ? `@${user.username}` : "No username yet"}
+                            {user.username ? `@${user.username}` : t("profile.noUsername")}
                             {user.role ? ` · ${user.role}` : ""}
                         </p>
                         {user.bio && <p className="mt-2 text-sm text-gray-700">{user.bio}</p>}
                     </div>
                 </div>
 
-                <section className="mt-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-                    <h2 className="text-lg font-semibold text-gray-900">Details</h2>
-                    <p className="text-sm text-gray-500">Your account information.</p>
+                <section id="profile-details" className="mt-6 scroll-mt-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+                    <h2 className="text-lg font-semibold text-gray-900">{t("profile.details")}</h2>
+                    <p className="text-sm text-gray-500">{t("profile.detailsDesc")}</p>
 
                     <div className="mt-5 space-y-4">
                         <div className="space-y-1">
-                            <Label htmlFor="name">Name</Label>
+                            <Label htmlFor="name">{t("profile.name")}</Label>
                             <Input id="name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
                         </div>
 
                         <div className="space-y-1">
-                            <Label htmlFor="username">Username</Label>
-                            <div className="relative">
-                                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">@</span>
+                            <Label htmlFor="username">{t("profile.username")}</Label>
+                            <div className="relative" dir="ltr">
+                                <span className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">@</span>
                                 <Input
                                     id="username"
                                     value={username}
@@ -220,9 +223,9 @@ const ProfilePage = () => {
                                     spellCheck={false}
                                     placeholder="your.username"
                                     onChange={(e) => setUsername(e.target.value)}
-                                    className="pl-7 pr-9"
+                                    className="ps-7 pe-9"
                                 />
-                                <span className="absolute right-3 top-1/2 -translate-y-1/2">
+                                <span className="absolute end-3 top-1/2 -translate-y-1/2">
                                     {usernameState.status === "checking" && <Loader2 className="h-4 w-4 animate-spin text-gray-400" />}
                                     {usernameState.status === "ok" && <Check className="h-4 w-4 text-green-600" />}
                                     {usernameState.status === "error" && <X className="h-4 w-4 text-red-500" />}
@@ -235,20 +238,20 @@ const ProfilePage = () => {
                                 )}
                             >
                                 {usernameEmpty
-                                    ? "A username can't be removed once set."
-                                    : usernameState.message ?? "Unique. Letters, numbers, \"_\" and \".\" only."}
+                                    ? t("profile.usernameCantRemove")
+                                    : usernameState.message ?? t("profile.usernameRules")}
                             </p>
                         </div>
 
                         <div className="space-y-1">
-                            <Label htmlFor="role">Role</Label>
-                            <Input id="role" value={role} maxLength={50} placeholder="e.g. Product Designer" onChange={(e) => setRole(e.target.value)} />
-                            <p className="text-xs text-gray-500">People in your invite list can see this.</p>
+                            <Label htmlFor="role">{t("profile.role")}</Label>
+                            <Input id="role" value={role} maxLength={50} placeholder={t("profile.rolePh")} onChange={(e) => setRole(e.target.value)} />
+                            <p className="text-xs text-gray-500">{t("profile.visibleToContacts")}</p>
                         </div>
 
                         <div className="space-y-1">
                             <div className="flex items-center justify-between">
-                                <Label htmlFor="bio">Bio</Label>
+                                <Label htmlFor="bio">{t("profile.bio")}</Label>
                                 <span className={cn("text-xs tabular-nums", bioError ? "font-medium text-red-600" : "text-gray-400")}>
                                     {bioLength}/{BIO_MAX}
                                 </span>
@@ -257,7 +260,7 @@ const ProfilePage = () => {
                                 id="bio"
                                 rows={2}
                                 value={bio}
-                                placeholder="Hey there! I am using Messenger."
+                                placeholder={t("profile.bioPh")}
                                 aria-invalid={!!bioError}
                                 onChange={(e) => setBio(e.target.value)}
                                 // A bio is a single line: Enter never inserts a line break.
@@ -268,12 +271,12 @@ const ProfilePage = () => {
                                 )}
                             />
                             <p className={cn("text-xs", bioError ? "text-red-600" : "text-gray-500")}>
-                                {bioError ?? "A short line about you. People in your invite list can see it."}
+                                {bioError ?? t("profile.bioHint")}
                             </p>
                         </div>
 
                         <div className="space-y-1">
-                            <Label htmlFor="phone">Phone number</Label>
+                            <Label htmlFor="phone">{t("profile.phone")}</Label>
                             <Input
                                 id="phone"
                                 type="tel"
@@ -284,17 +287,17 @@ const ProfilePage = () => {
                                 onChange={(e) => setPhone(e.target.value)}
                             />
                             <p className={cn("text-xs", phoneError ? "text-red-600" : "text-gray-500")}>
-                                {phoneError ?? "Private: only you can see your phone number."}
+                                {phoneError ?? t("profile.phoneHint")}
                             </p>
                         </div>
 
                         <div className="space-y-1">
-                            <Label htmlFor="email">Email</Label>
+                            <Label htmlFor="email">{t("profile.email")}</Label>
                             <Input id="email" type="email" value={user.email ?? ""} disabled readOnly />
                         </div>
                         <div className="space-y-1">
-                            <Label htmlFor="since">Member since</Label>
-                            <Input id="since" value={format(new Date(user.createdAt), "d MMMM yyyy")} disabled readOnly />
+                            <Label htmlFor="since">{t("profile.since")}</Label>
+                            <Input id="since" value={formatDate(user.createdAt, "d MMMM yyyy")} disabled readOnly />
                         </div>
                     </div>
 
@@ -305,33 +308,33 @@ const ProfilePage = () => {
                             disabled={!canSave || saving}
                             className="inline-flex min-w-32 items-center justify-center rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save changes"}
+                            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : t("profile.save")}
                         </button>
                     </div>
                 </section>
 
-                <section className="mt-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-                    <h2 className="text-lg font-semibold text-gray-900">Account</h2>
+                <section id="profile-account" className="mt-6 scroll-mt-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+                    <h2 className="text-lg font-semibold text-gray-900">{t("profile.account")}</h2>
 
                     <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                            <p className="text-sm font-medium text-gray-900">Log out</p>
-                            <p className="text-sm text-gray-500">Sign out of Messenger on this device.</p>
+                            <p className="text-sm font-medium text-gray-900">{t("profile.logout")}</p>
+                            <p className="text-sm text-gray-500">{t("profile.logoutDesc")}</p>
                         </div>
                         <button
                             type="button"
                             onClick={() => setConfirm("logout")}
                             className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-100"
                         >
-                            <HiArrowLeftOnRectangle className="h-5 w-5" />
-                            Log out
+                            <HiArrowLeftOnRectangle className="rtl-flip h-5 w-5" />
+                            {t("profile.logout")}
                         </button>
                     </div>
 
                     <div className="mt-5 flex flex-col gap-4 border-t border-red-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                            <p className="text-sm font-medium text-red-600">Delete account</p>
-                            <p className="text-sm text-gray-500">Permanently delete your account, chats and invites. This can&apos;t be undone.</p>
+                            <p className="text-sm font-medium text-red-600">{t("profile.delete")}</p>
+                            <p className="text-sm text-gray-500">{t("profile.deleteDesc")}</p>
                         </div>
                         <button
                             type="button"
@@ -339,7 +342,7 @@ const ProfilePage = () => {
                             className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50"
                         >
                             <HiTrash className="h-5 w-5" />
-                            Delete account
+                            {t("profile.delete")}
                         </button>
                     </div>
                 </section>
@@ -348,13 +351,13 @@ const ProfilePage = () => {
             <AlertDialog open={confirm === "logout"} onOpenChange={(open) => !open && setConfirm(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Log out of Messenger?</AlertDialogTitle>
-                        <AlertDialogDescription>You&apos;ll need to sign in again to see your chats.</AlertDialogDescription>
+                        <AlertDialogTitle>{t("profile.logoutTitle")}</AlertDialogTitle>
+                        <AlertDialogDescription>{t("profile.logoutConfirmDesc")}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
                         <button type="button" onClick={handleLogout} className={buttonVariants()}>
-                            Log out
+                            {t("profile.logout")}
                         </button>
                     </AlertDialogFooter>
                 </AlertDialogContent>
@@ -363,21 +366,20 @@ const ProfilePage = () => {
             <AlertDialog open={confirm === "delete"} onOpenChange={(open) => !open && !deleting && setConfirm(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Delete your account?</AlertDialogTitle>
+                        <AlertDialogTitle>{t("profile.deleteTitle")}</AlertDialogTitle>
                         <AlertDialogDescription>
-                            This permanently deletes your profile, your messages, your one-to-one chats and your invites. Other people will no
-                            longer see you. This can&apos;t be undone.
+                            {t("profile.deleteConfirmDesc")}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel disabled={deleting}>{t("common.cancel")}</AlertDialogCancel>
                         <button
                             type="button"
                             onClick={handleDelete}
                             disabled={deleting}
                             className={cn(buttonVariants({ variant: "destructive" }), "min-w-36")}
                         >
-                            {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Delete account"}
+                            {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : t("profile.delete")}
                         </button>
                     </AlertDialogFooter>
                 </AlertDialogContent>

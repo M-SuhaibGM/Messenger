@@ -1,15 +1,17 @@
 "use client"
+import useT from "@/hooks/useT"
 
 /**
  * Full-screen blue loader: a floating chat bubble with typing dots, soft ripples and an
  * indeterminate progress bar. Used for page loads and as a blocking overlay for slow actions.
  */
-const LoadingModel = ({ label = "Getting your chats ready" }: { label?: string }) => {
+const LoadingModel = ({ label }: { label?: string }) => {
+    const t = useT()
     return (
         <div
             role="status"
             aria-live="polite"
-            className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-b from-sky-50 via-white to-blue-50"
+            className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-b from-sky-50 via-white to-blue-50 dark:from-neutral-950 dark:via-neutral-950 dark:to-neutral-950"
         >
             <div className="relative flex h-32 w-32 items-center justify-center">
                 <span className="loader-ripple absolute h-20 w-20 rounded-full bg-sky-400/40" />
@@ -36,8 +38,8 @@ const LoadingModel = ({ label = "Getting your chats ready" }: { label?: string }
                 </div>
             </div>
 
-            <p className="mt-4 text-base font-semibold tracking-tight text-sky-900">{label}</p>
-            <p className="mt-1 text-sm text-sky-700/70">This will only take a moment</p>
+            <p className="mt-4 text-base font-semibold tracking-tight text-sky-900">{label ?? t("loader.title")}</p>
+            <p className="mt-1 text-sm text-sky-700/70">{t("loader.sub")}</p>
 
             <div className="mt-6 h-1.5 w-48 overflow-hidden rounded-full bg-sky-100">
                 <div className="loader-bar h-full w-2/5 rounded-full bg-gradient-to-r from-sky-400 to-blue-600" />
