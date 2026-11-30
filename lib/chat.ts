@@ -18,7 +18,6 @@ export const toPreview = (m: FullMessageType): ReplyPreview => ({
     image: m.image,
     deletedAt: m.deletedAt,
     senderId: m.senderId,
-    sender: { id: m.sender.id, name: m.sender.name },
 })
 
 /** Messages that are still being sent (optimistic copies) cannot be replied to, reacted to, edited or deleted yet. */

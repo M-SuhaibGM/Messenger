@@ -71,7 +71,6 @@ export interface ReplyPreview {
     image: string | null
     deletedAt: string | null
     senderId: string
-    sender: { id: string; name: string | null }
 }
 
 export interface Message {
@@ -115,7 +114,6 @@ export interface Conversation {
 
 export type FullMessageType = Message & {
     sender: User,
-    seen: User[],
 }
 export type FullConversationType = Conversation & {
     users: User[],

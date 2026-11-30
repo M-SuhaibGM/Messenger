@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { FullMessageType } from "@/types/index"
+import { FullMessageType, User } from "@/types/index"
 import { formatDate } from "@/lib/dates";
 import { isTemp, REACTION_EMOJIS, snippet } from "@/lib/chat";
 import { deleteMessage, reactToMessage } from "@/lib/socket";
@@ -34,6 +34,8 @@ import { useAuth } from "@/context/AuthContext";
 interface Props {
     isLast?: boolean;
     data: FullMessageType;
+    /** Members of the chat, to turn ids into names. */
+    users: User[];
     /** Briefly highlighted after the user jumped here from a reply. */
     flash?: boolean;
     /** Scroll to (and highlight) another message of this chat. */
@@ -47,7 +49,7 @@ const SWIPE_MAX = 72
 const hoverButton =
     "flex h-7 w-7 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600"
 
-const MessageBox = ({ isLast, data, flash, onJump }: Props) => {
+const MessageBox = ({ isLast, data, users, flash, onJump }: Props) => {
     const { user } = useAuth();
     const t = useT();
     const setTarget = useComposer((s) => s.setTarget);
@@ -69,7 +71,7 @@ const MessageBox = ({ isLast, data, flash, onJump }: Props) => {
     const deleted = !!data.deletedAt;
     const canAct = !isTemp(data) && !deleted;
     const canEdit = canAct && isOwn && !!data.body;
-    const seenList = (data?.seen || []).filter((u) => u.id !== data?.senderId).map((u) => u.name).join(', ');
+    const seenList = users.filter((u) => u.id !== data.senderId && data.seenIds?.includes(u.id)).map((u) => u.name).join(', ');
 
     // Reactions show up instantly: my own click is applied here first, then replaced by the server's copy.
     // `null` inside means "I removed my reaction".
@@ -283,7 +285,7 @@ const MessageBox = ({ isLast, data, flash, onJump }: Props) => {
                                             )}
                                         >
                                             <span className={clsx("block truncate font-semibold", isOwn ? "text-white" : "text-sky-700")}>
-                                                {data.replyTo.senderId === user?.id ? t('chat.you') : (data.replyTo.sender?.name ?? '')}
+                                                {data.replyTo.senderId === user?.id ? t('chat.you') : (users.find((u) => u.id === data.replyTo?.senderId)?.name ?? '')}
                                             </span>
                                             <span className="line-clamp-2 break-words opacity-80">{snippet(data.replyTo, t)}</span>
                                         </button>

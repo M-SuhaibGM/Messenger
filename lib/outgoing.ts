@@ -45,7 +45,6 @@ function base(conversationId: string, user: User, reply?: FullMessageType) {
         replyToId: reply?.id ?? null,
         replyTo: reply ? toPreview(reply) : null,
         seenIds: [],
-        seen: [],
         conversationId,
         senderId: user.id,
         sender: user,

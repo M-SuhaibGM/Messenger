@@ -7,7 +7,7 @@ import useOutbox from "@/hooks/useOutbox";
 import { useAuth } from "@/context/AuthContext";
 import { conversationsApi, getErrorMessage } from "@/lib/api";
 import { getSocket, markSeen } from "@/lib/socket";
-import { FullMessageType } from "@/types/index"
+import { FullMessageType, User } from "@/types/index"
 import MessageBox from "./MessageBox";
 
 const EMPTY: FullMessageType[] = [];
@@ -20,10 +20,12 @@ const mergeById = (a: FullMessageType[], b: FullMessageType[]) => {
 };
 
 interface Props {
+  /** Members of this chat: names for the "seen by" line and reply previews are looked up here. */
+  users: User[];
   initialMessages: FullMessageType[];
   initialHasMore: boolean;
 }
-const Body = ({ initialMessages, initialHasMore }: Props) => {
+const Body = ({ users, initialMessages, initialHasMore }: Props) => {
   const t = useT();
   const [messages, setmessages] = useState(initialMessages);
   const [hasMore, setHasMore] = useState(initialHasMore);
@@ -95,6 +97,12 @@ const Body = ({ initialMessages, initialHasMore }: Props) => {
       }))
     }
 
+    // Someone saw a message: just add them to its seenIds.
+    const seenHandler = ({ conversationId: id, messageId, userId }: { conversationId: string; messageId: string; userId: string }) => {
+      if (id !== conversationId) return;
+      setmessages((current) => current.map((m) => (m.id === messageId && !m.seenIds.includes(userId) ? { ...m, seenIds: [...m.seenIds, userId] } : m)))
+    }
+
     // After a dropped connection we may have missed events: reload the latest page and merge.
     const reconnectHandler = () => {
       conversationsApi.messages(conversationId)
@@ -105,6 +113,7 @@ const Body = ({ initialMessages, initialHasMore }: Props) => {
 
     socket.on('message:new', messageHandler)
     socket.on('message:update', updatemessageHandler)
+    socket.on('message:seen', seenHandler)
     socket.io.on('reconnect', reconnectHandler)
     document.addEventListener('visibilitychange', visibilityHandler)
     return () => {
@@ -112,6 +121,7 @@ const Body = ({ initialMessages, initialHasMore }: Props) => {
       document.removeEventListener('visibilitychange', visibilityHandler)
       socket.off('message:new', messageHandler)
       socket.off('message:update', updatemessageHandler)
+      socket.off('message:seen', seenHandler)
       socket.io.off('reconnect', reconnectHandler)
     }
   }, [conversationId])
@@ -180,7 +190,7 @@ const Body = ({ initialMessages, initialHasMore }: Props) => {
         </div>
       )}
       {allMessages.map((message, i) => (
-        <MessageBox isLast={i === allMessages.length - 1} key={message.id} data={message} flash={flashId === message.id} onJump={jumpTo} />
+        <MessageBox isLast={i === allMessages.length - 1} key={message.id} data={message} users={users} flash={flashId === message.id} onJump={jumpTo} />
       ))}
       <div ref={bottomRef} className="p-4" />
     </div>

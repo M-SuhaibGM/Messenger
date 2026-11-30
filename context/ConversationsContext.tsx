@@ -59,13 +59,22 @@ export const ConversationsProvider = ({ initialItems, children }: { initialItems
                 return [updated, ...current.filter((_, i) => i !== index)]
             })
         }
-        // "Seen" changed on a message: refresh the preview if it is the one being shown.
+        // A message changed (edited, reacted, deleted): refresh the preview if it is the one being shown.
         const updateHandler = (message: FullMessageType) => {
             setItems((current) => current.map((c) =>
                 c.id === message.conversationId && c.messages[c.messages.length - 1]?.id === message.id
                     ? { ...c, messages: [message] }
                     : c
             ))
+        }
+        // Someone saw the newest message: update the preview's seenIds (drives the unread badge).
+        const seenHandler = ({ conversationId: id, messageId, userId }: { conversationId: string; messageId: string; userId: string }) => {
+            setItems((current) => current.map((c) => {
+                const last = c.messages[c.messages.length - 1]
+                return c.id === id && last?.id === messageId && !last.seenIds.includes(userId)
+                    ? { ...c, messages: [{ ...last, seenIds: [...last.seenIds, userId] }] }
+                    : c
+            }))
         }
         // Someone reacted (or removed their reaction): show it in that chat's preview and move the chat up.
         const reactionHandler = (payload: { conversationId: string; lastReaction: ReactionActivity | null; lastMessageAt?: string }) => {
@@ -86,6 +95,7 @@ export const ConversationsProvider = ({ initialItems, children }: { initialItems
         socket.on("conversation:new", newHandler)
         socket.on("message:new", messageHandler)
         socket.on("message:update", updateHandler)
+        socket.on("message:seen", seenHandler)
         socket.on("conversation:remove", removeHandler)
         socket.on("conversation:reaction", reactionHandler)
 
@@ -93,6 +103,7 @@ export const ConversationsProvider = ({ initialItems, children }: { initialItems
             socket.off("conversation:new", newHandler)
             socket.off("message:new", messageHandler)
             socket.off("message:update", updateHandler)
+            socket.off("message:seen", seenHandler)
             socket.off("conversation:remove", removeHandler)
             socket.off("conversation:reaction", reactionHandler)
         }
