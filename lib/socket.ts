@@ -55,9 +55,25 @@ async function emitAck<T>(event: string, payload: unknown): Promise<T> {
     return res.message as T
 }
 
+const DEBUG_LATENCY = process.env.NEXT_PUBLIC_DEBUG_LATENCY === 'true'
+const acks: number[] = []
+
 /** Send a chat message over the socket; resolves with the saved message (acknowledged by the server). */
-export const sendMessage = (input: { conversationId: string; body?: string; image?: string; replyToId?: string }) =>
-    emitAck<FullMessageType>('message:send', input)
+export async function sendMessage(input: { conversationId: string; body?: string; image?: string; replyToId?: string }) {
+    const t0 = performance.now()
+    const message = await emitAck<FullMessageType>('message:send', input)
+    if (DEBUG_LATENCY) {
+        const ms = performance.now() - t0
+        console.log(`[latency] send→ack ${ms.toFixed(1)} ms`)
+        acks.push(ms)
+        if (acks.length === 20) {
+            const s = acks.sort((a, b) => a - b)
+            console.log(`[latency] last 20 send→ack: p50=${s[10].toFixed(1)} p95=${s[19].toFixed(1)} ms`)
+            acks.length = 0
+        }
+    }
+    return message
+}
 
 /** Set / change my reaction on a message. `null` removes it; sending the emoji I already have removes it too. */
 export const reactToMessage = (messageId: string, emoji: string | null) =>
