@@ -11,7 +11,8 @@ import { useAuth } from "@/context/AuthContext";
 import useT from "@/hooks/useT";
 import { snippet, toPreview } from "@/lib/chat";
 import { editMessage } from "@/lib/socket";
-import { sendMedia, sendText } from "@/lib/outgoing";
+import { cancelUpload, sendMedia, sendText, startUpload } from "@/lib/outgoing";
+import { uploadApi } from "@/lib/api";
 import { DOC_ACCEPT, fileKind, MEDIA_ACCEPT, maxBytes } from "@/lib/media";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import MessageInput from "./MessageInput";
@@ -86,7 +87,8 @@ const Form = () => {
         const kind = fileKind(file)
         if (!kind) return void toast.error(t('chat.chooseMedia'))
         if (file.size > maxBytes(kind)) return void toast.error(t(kind === 'video' ? 'chat.videoTooLarge' : kind === 'file' ? 'chat.fileTooLarge' : 'chat.photoTooLarge'))
-        setPicked(file) // opens the preview; nothing is uploaded until the user presses Send
+        startUpload(file) // compress + upload while the user looks at the preview; Send then goes out at once
+        setPicked(file)
     }
 
     const confirmSend = () => {
@@ -94,6 +96,11 @@ const Form = () => {
         const reply = target?.mode === 'reply' ? target.message : undefined
         sendMedia(conversationId, user, picked, pickedKind, reply)
         if (reply) setTarget(conversationId, undefined)
+        setPicked(null)
+    }
+
+    const cancelPicked = () => {
+        if (picked) cancelUpload(picked)
         setPicked(null)
     }
 
@@ -123,7 +130,7 @@ const Form = () => {
                 <input ref={mediaRef} type="file" accept={MEDIA_ACCEPT} className="hidden" onChange={onPickFile} />
                 <input ref={docRef} type="file" accept={DOC_ACCEPT} className="hidden" onChange={onPickFile} />
                 {!isEdit && (
-                    <DropdownMenu>
+                    <DropdownMenu onOpenChange={(open) => { if (open) { uploadApi.prefetchSign('image'); uploadApi.prefetchSign('video') } }}>
                         <DropdownMenuTrigger asChild>
                             <button type="button" disabled={uploading} aria-label={t("chat.attach")} title={uploading ? t("chat.uploadBusy") : t("chat.attach")} className="disabled:opacity-50">
                                 {uploading
@@ -160,7 +167,7 @@ const Form = () => {
                     </button>
                 </form>
             </div>
-            <MediaPreviewDialog file={picked} kind={pickedKind} onCancel={() => setPicked(null)} onSend={confirmSend} />
+            <MediaPreviewDialog file={picked} kind={pickedKind} onCancel={cancelPicked} onSend={confirmSend} />
         </div>
     )
 }

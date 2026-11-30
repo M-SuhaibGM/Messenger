@@ -148,6 +148,55 @@ export const conversationsApi = {
         data(http.get<{ messages: FullMessageType[]; hasMore: boolean }>(`/conversations/${id}/messages`, { params })),
 }
 
+type UploadSign = { cloudName: string; apiKey: string } & Record<string, string | number | boolean>
+const SIGN_TTL = 10 * 60_000 // Cloudinary accepts a signature for an hour; stay well inside that
+const signs: Partial<Record<'image' | 'video', { at: number; sign: Promise<UploadSign> }>> = {}
+
+const cachedSign = (kind: 'image' | 'video') => {
+    const hit = signs[kind]
+    return hit && Date.now() - hit.at < SIGN_TTL ? hit.sign : undefined
+}
+
+const fetchSign = (kind: 'image' | 'video') => {
+    const sign = http.get<UploadSign>('/upload/sign', { params: { kind } }).then((res) => res.data)
+    signs[kind] = { at: Date.now(), sign }
+    sign.catch(() => { if (signs[kind]?.sign === sign) delete signs[kind] })
+    return sign
+}
+
+/** POSTs the file with every signed field to Cloudinary. A rejection carries Cloudinary's HTTP `status`. */
+const postToCloudinary = (sign: UploadSign, file: File, kind: 'image' | 'video', opts: { onProgress?: (percent: number) => void; signal?: AbortSignal }) => {
+    const { cloudName, apiKey, ...fields } = sign
+    const form = new FormData()
+    form.append('file', file)
+    form.append('api_key', apiKey)
+    for (const [key, value] of Object.entries(fields)) form.append(key, String(value))
+    return new Promise<{ url: string }>((resolve, reject) => {
+        if (opts.signal?.aborted) return reject(new DOMException('Aborted', 'AbortError'))
+        const xhr = new XMLHttpRequest()
+        xhr.open('POST', `https://api.cloudinary.com/v1_1/${cloudName}/${kind}/upload`)
+        xhr.timeout = 5 * 60_000
+        let last = -1
+        xhr.upload.onprogress = (e) => {
+            if (!e.lengthComputable || !opts.onProgress) return
+            const percent = Math.min(100, Math.floor((e.loaded / e.total) * 100))
+            if (percent !== last) {
+                last = percent
+                opts.onProgress(percent)
+            }
+        }
+        xhr.onload = () => {
+            let body: { secure_url?: string; error?: { message?: string } } = {}
+            try { body = JSON.parse(xhr.responseText) } catch { /* not JSON */ }
+            if (xhr.status >= 200 && xhr.status < 300 && body.secure_url) resolve({ url: body.secure_url })
+            else reject(Object.assign(new Error(body.error?.message ?? ''), { status: xhr.status }))
+        }
+        xhr.onerror = xhr.ontimeout = () => reject(new Error(''))
+        opts.signal?.addEventListener('abort', () => { xhr.abort(); reject(new DOMException('Aborted', 'AbortError')) })
+        xhr.send(form)
+    })
+}
+
 export const uploadApi = {
     /** Uploads an image to the backend (-> Cloudinary) and returns its public https URL. */
     image: async (file: File) => {
@@ -156,38 +205,22 @@ export const uploadApi = {
         const res = await http.post<{ url: string }>('/upload', form)
         return res.data.url
     },
+    /** Fetches the upload signature for a kind ahead of time (e.g. when the attach menu opens), so the upload doesn't wait for it. */
+    prefetchSign: (kind: 'image' | 'video') => void (cachedSign(kind) ?? fetchSign(kind)).catch(() => {}),
     /**
      * Uploads a chat photo or video straight to Cloudinary with parameters signed by the backend
      * (the file never passes through our server). Reports progress (0-100). Pass an AbortSignal to cancel.
+     * The signature is reused for 10 minutes; if Cloudinary rejects a reused one, a fresh one is fetched and the upload retried once.
      */
     direct: async (file: File, kind: 'image' | 'video', opts: { onProgress?: (percent: number) => void; signal?: AbortSignal } = {}) => {
-        const sign = (await http.get<{ cloudName: string; apiKey: string; timestamp: number; signature: string; folder: string; allowed_formats: string }>('/upload/sign', { params: { kind }, signal: opts.signal })).data
-        const form = new FormData()
-        form.append('file', file)
-        for (const key of ['apiKey', 'timestamp', 'signature', 'folder', 'allowed_formats'] as const) form.append(key === 'apiKey' ? 'api_key' : key, String(sign[key]))
-        return new Promise<{ url: string }>((resolve, reject) => {
-            const xhr = new XMLHttpRequest()
-            xhr.open('POST', `https://api.cloudinary.com/v1_1/${sign.cloudName}/${kind}/upload`)
-            xhr.timeout = 5 * 60_000
-            let last = -1
-            xhr.upload.onprogress = (e) => {
-                if (!e.lengthComputable || !opts.onProgress) return
-                const percent = Math.min(100, Math.floor((e.loaded / e.total) * 100))
-                if (percent !== last) {
-                    last = percent
-                    opts.onProgress(percent)
-                }
-            }
-            xhr.onload = () => {
-                let body: { secure_url?: string; error?: { message?: string } } = {}
-                try { body = JSON.parse(xhr.responseText) } catch { /* not JSON */ }
-                if (xhr.status >= 200 && xhr.status < 300 && body.secure_url) resolve({ url: body.secure_url })
-                else reject(new Error(body.error?.message ?? ''))
-            }
-            xhr.onerror = xhr.ontimeout = () => reject(new Error(''))
-            opts.signal?.addEventListener('abort', () => { xhr.abort(); reject(new DOMException('Aborted', 'AbortError')) })
-            xhr.send(form)
-        })
+        const cached = cachedSign(kind)
+        try {
+            return await postToCloudinary(await (cached ?? fetchSign(kind)), file, kind, opts)
+        } catch (error) {
+            const status = (error as { status?: number }).status
+            if (!cached || !status || status < 400 || status >= 500) throw error
+            return postToCloudinary(await fetchSign(kind), file, kind, opts)
+        }
     },
     /**
      * Uploads a chat photo, video or document through the backend and reports progress (0-100). Pass an AbortSignal to cancel.

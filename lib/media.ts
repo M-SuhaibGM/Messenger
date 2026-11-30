@@ -34,11 +34,15 @@ export const urlKind = (url: string): MediaKind => (url.includes('/video/upload/
 /** Inserts a delivery transformation right after `/upload/` (no-op for non-Cloudinary URLs, e.g. a local preview). */
 const transform = (url: string, t: string) => (isCloudinary(url) ? url.replace('/upload/', `/upload/${t}/`) : url)
 
-/** Small, optimized thumbnail shown in the chat bubble (a still frame for videos). */
+/**
+ * Small, optimized thumbnail shown in the chat bubble (a still frame for videos).
+ * The transformations must match `EAGER` in backend/src/lib/cloudinary.ts exactly so the thumbnail is pre-built at upload.
+ * Photos use a fixed `f_webp` (not `f_auto`, which is a different file per browser and can't be pre-built).
+ */
 export const thumbUrl = (url: string, kind: MediaKind) => {
     if (!isCloudinary(url)) return url
     if (kind === 'video') return transform(url, 'so_0,c_fill,w_512,h_512,q_auto,f_jpg').replace(/\.[a-z0-9]+$/i, '.jpg')
-    return transform(url, 'c_limit,w_512,h_512,q_auto,f_auto')
+    return transform(url, 'c_limit,w_512,h_512,q_auto,f_webp')
 }
 
 /** Large version for the viewer. Videos play the original file (`.mov` is delivered as MP4 so every browser can play it). */

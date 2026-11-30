@@ -19,8 +19,6 @@ const controllers = new Map<string, AbortController>() // in-flight uploads, so 
 const previews = new Map<string, string>() // temp id -> blob: URL of the local file being sent
 const uploaded = new Map<string, string>() // temp id -> Cloudinary URL, so a retry doesn't upload the file twice
 
-const compressed = new Set<string>() // temp ids whose photo was already compressed (don't re-encode on retry)
-
 const store = () => useOutbox.getState()
 
 const newTempId = () => `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -33,7 +31,6 @@ function release(tempId: string) {
     const url = previews.get(tempId)
     previews.delete(tempId)
     uploaded.delete(tempId)
-    compressed.delete(tempId)
     controllers.delete(tempId)
     // Give React a moment to swap in the real image before the local one disappears.
     if (url) setTimeout(() => URL.revokeObjectURL(url), 2000)
@@ -79,25 +76,45 @@ export function sendText(conversationId: string, user: User, body: string, reply
 
 // ---------- photo / video ----------
 
+/** Compresses a photo, then uploads the file. Returns the public URL. */
+async function upload(file: File, signal: AbortSignal, onProgress: (progress: number) => void) {
+    const kind = fileKind(file)
+    const opts = { signal, onProgress }
+    if (kind === 'file') return (await uploadApi.media(file, opts)).url
+    if (kind === 'image') file = await compressImage(file)
+    return (await uploadApi.direct(file, kind === 'video' ? 'video' : 'image', opts)).url
+}
+
+interface Draft { controller: AbortController; promise: Promise<string>; progress: number; onProgress?: (progress: number) => void }
+const drafts = new WeakMap<File, Draft>() // uploads started when a file was picked, before the user pressed Send
+
+/** Starts compressing + uploading right away (when the preview opens). `runMedia` picks the result up once the user confirms. */
+export function startUpload(file: File) {
+    const controller = new AbortController()
+    const draft: Draft = { controller, progress: 0, promise: upload(file, controller.signal, (progress) => { draft.progress = progress; draft.onProgress?.(progress) }) }
+    draft.promise.catch(() => drafts.delete(file)) // a failed or cancelled upload is not reused: Send / Retry starts a new one
+    drafts.set(file, draft)
+    return draft
+}
+
+/** The user closed the preview without sending. */
+export const cancelUpload = (file: File) => drafts.get(file)?.controller.abort()
+
 async function runMedia(conversationId: string, tempId: string, file: File, replyToId?: string) {
     const controller = new AbortController()
     controllers.set(tempId, controller)
     store().setMeta(tempId, { status: 'sending', progress: 0, error: undefined })
     try {
-        const kind = fileKind(file)
-        const isFile = kind === 'file'
+        const isFile = fileKind(file) === 'file'
         let url = uploaded.get(tempId)
         if (!url) {
-            const opts = { signal: controller.signal, onProgress: (progress: number) => store().setMeta(tempId, { progress }) }
-            if (isFile) url = (await uploadApi.media(file, opts)).url
-            else {
-                if (kind === 'image' && !compressed.has(tempId)) {
-                    file = await compressImage(file)
-                    compressed.add(tempId)
-                    store().setMeta(tempId, { file }) // a retry reuses the smaller file
-                }
-                url = (await uploadApi.direct(file, kind === 'video' ? 'video' : 'image', opts)).url
-            }
+            // Join the upload started at pick time (it may already be finished), or start one (retry).
+            const draft = drafts.get(file) ?? startUpload(file)
+            controller.signal.addEventListener('abort', () => draft.controller.abort())
+            draft.onProgress = (progress) => store().setMeta(tempId, { progress })
+            store().setMeta(tempId, { progress: draft.progress })
+            url = await draft.promise
+            drafts.delete(file)
             uploaded.set(tempId, url)
         }
         store().setMeta(tempId, { progress: 100 })
