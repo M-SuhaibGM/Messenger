@@ -59,7 +59,7 @@ const DEBUG_LATENCY = process.env.NEXT_PUBLIC_DEBUG_LATENCY === 'true'
 const acks: number[] = []
 
 /** Send a chat message over the socket; resolves with the saved message (acknowledged by the server). */
-export async function sendMessage(input: { conversationId: string; body?: string; image?: string; replyToId?: string }) {
+export async function sendMessage(input: { conversationId: string; body?: string; image?: string; fileName?: string; fileSize?: number; replyToId?: string }) {
     const t0 = performance.now()
     const message = await emitAck<FullMessageType>('message:send', input)
     if (DEBUG_LATENCY) {

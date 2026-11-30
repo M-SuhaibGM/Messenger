@@ -1,27 +1,35 @@
 /** Helpers for photos and videos in chat. Media is stored on Cloudinary; a message keeps just its URL in `image`. */
 
-export type MediaKind = 'image' | 'video'
+export type MediaKind = 'image' | 'video' | 'file'
 
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
-export const MAX_VIDEO_BYTES = 20 * 1024 * 1024
+// Cloudinary free plan limits: images 10 MB, videos 100 MB, other files 10 MB.
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024
+export const MAX_VIDEO_BYTES = 100 * 1024 * 1024
+export const MAX_FILE_BYTES = 10 * 1024 * 1024
 
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 export const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime']
 export const MEDIA_ACCEPT = [...IMAGE_TYPES, ...VIDEO_TYPES].join(',')
+/** Documents are recognised by extension (browsers report an empty or odd type for some, like .rar). */
+export const DOC_EXTENSIONS = ['.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.txt', '.csv', '.zip', '.rar']
+export const DOC_ACCEPT = DOC_EXTENSIONS.join(',')
 
-/** Which kind of media a picked file is, or null if it is neither a supported image nor video. */
+/** Which kind a picked file is (photo, video or document), or null if it is not supported. */
 export const fileKind = (file: File): MediaKind | null =>
-    IMAGE_TYPES.includes(file.type) ? 'image' : VIDEO_TYPES.includes(file.type) ? 'video' : null
+    IMAGE_TYPES.includes(file.type) ? 'image'
+        : VIDEO_TYPES.includes(file.type) ? 'video'
+            : DOC_EXTENSIONS.some((ext) => file.name.toLowerCase().endsWith(ext)) ? 'file'
+                : null
 
-export const maxBytes = (kind: MediaKind) => (kind === 'video' ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES)
+export const maxBytes = (kind: MediaKind) => (kind === 'video' ? MAX_VIDEO_BYTES : kind === 'file' ? MAX_FILE_BYTES : MAX_IMAGE_BYTES)
 
 export const formatBytes = (bytes: number) =>
     bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 
 const isCloudinary = (url: string) => url.startsWith('https://res.cloudinary.com/')
 
-/** Videos live under `/video/upload/` on Cloudinary. Everything else (including older messages) is a photo. */
-export const urlKind = (url: string): MediaKind => (url.includes('/video/upload/') ? 'video' : 'image')
+/** Videos live under `/video/upload/` and documents under `/raw/upload/` on Cloudinary. Everything else (including older messages) is a photo. */
+export const urlKind = (url: string): MediaKind => (url.includes('/video/upload/') ? 'video' : url.includes('/raw/upload/') ? 'file' : 'image')
 
 /** Inserts a delivery transformation right after `/upload/` (no-op for non-Cloudinary URLs, e.g. a local preview). */
 const transform = (url: string, t: string) => (isCloudinary(url) ? url.replace('/upload/', `/upload/${t}/`) : url)

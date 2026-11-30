@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Button } from "@/components/ui/button";
 import useT from "@/hooks/useT";
 import { formatBytes, type MediaKind } from "@/lib/media";
+import { FileIcon } from "./FileBubble";
 
 interface Props {
     /** The file the user just picked. The dialog is open while this is set. */
@@ -36,7 +37,8 @@ const MediaPreviewDialog = ({ file, kind, onCancel, onSend }: Props) => {
                         <DialogDescription className="mt-1.5">{t("chat.previewDesc")}</DialogDescription>
                     </div>
 
-                    <div className="flex max-h-[55vh] min-h-[10rem] items-center justify-center bg-black">
+                    <div className={`flex max-h-[55vh] min-h-[10rem] items-center justify-center ${kind === "file" ? "bg-gray-100" : "bg-black"}`}>
+                        {kind === "file" && file && <FileIcon name={file.name} className="h-20 w-20 text-sky-600" />}
                         {url && kind === "video" && (
                             <video src={url} controls playsInline preload="metadata" className="max-h-[55vh] w-full" />
                         )}

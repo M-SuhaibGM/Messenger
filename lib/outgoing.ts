@@ -4,7 +4,7 @@ import useOutbox from '@/hooks/useOutbox'
 import { getErrorMessage, uploadApi } from '@/lib/api'
 import { MESSAGE_TOO_LONG, toPreview } from '@/lib/chat'
 import { t } from '@/lib/i18n'
-import type { MediaKind } from '@/lib/media'
+import { fileKind, type MediaKind } from '@/lib/media'
 import { sendMessage } from '@/lib/socket'
 import type { FullMessageType, User } from '@/types/index'
 
@@ -86,12 +86,14 @@ async function runMedia(conversationId: string, tempId: string, file: File, repl
             uploaded.set(tempId, url)
         }
         store().setMeta(tempId, { progress: 100 })
-        const message = await sendMessage({ conversationId, image: url, replyToId })
+        const isFile = fileKind(file) === 'file'
+        const message = await sendMessage({ conversationId, image: url, ...(isFile && { fileName: file.name, fileSize: file.size }), replyToId })
         store().resolve(conversationId, tempId, message)
         release(tempId)
     } catch (error) {
         if (controller.signal.aborted) return // cancelled by the user: discardOutgoing already cleaned up
-        const text = failureMessage(error, t(file.type.startsWith('video/') ? 'chat.videoFailed' : 'chat.imageFailed'))
+        const kind = fileKind(file)
+        const text = failureMessage(error, t(kind === 'file' ? 'chat.fileFailed' : kind === 'video' ? 'chat.videoFailed' : 'chat.imageFailed'))
         store().fail(tempId, text)
         toast.error(text)
     } finally {
@@ -101,7 +103,7 @@ async function runMedia(conversationId: string, tempId: string, file: File, repl
 
 export function sendMedia(conversationId: string, user: User, file: File, kind: MediaKind, reply?: FullMessageType) {
     const preview = URL.createObjectURL(file)
-    const message: FullMessageType = { ...base(conversationId, user, reply), body: null, image: preview }
+    const message: FullMessageType = { ...base(conversationId, user, reply), body: null, image: preview, ...(kind === 'file' && { fileName: file.name, fileSize: file.size }) }
     previews.set(message.id, preview)
     store().addPending(conversationId, message, { status: 'sending', progress: 0, kind, file })
     void runMedia(conversationId, message.id, file, reply?.id)

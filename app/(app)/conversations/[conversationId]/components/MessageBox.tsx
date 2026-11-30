@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
+import Link from "next/link";
 import toast from "react-hot-toast";
 import { AlertCircle, Ban, Check, ChevronDown, Clock, Copy, Pencil, Plus, Reply, RotateCw, SmilePlus, Trash2 } from "lucide-react";
 import Avataar from "@/components/ui/Avataar";
@@ -25,6 +26,7 @@ import { discardOutgoing, retryOutgoing } from "@/lib/outgoing";
 import { urlKind } from "@/lib/media";
 import useOutbox from "@/hooks/useOutbox";
 import MediaBubble from "./MediaBubble";
+import FileBubble from "./FileBubble";
 import MediaViewer from "./MediaViewer";
 import EmojiPickerDialog from "./EmojiPickerDialog";
 import useT from "@/hooks/useT";
@@ -237,9 +239,9 @@ const MessageBox = ({ isLast, data, users, flash, onJump }: Props) => {
                 className={clsx("flex gap-3 p-4", isOwn && "justify-end", isTemp(data) && !failed && mediaKind === null && "opacity-60", !dx && "transition-transform")}
                 style={dx ? { transform: `translateX(${dx * direction()}px)` } : undefined}
             >
-                <div className={clsx(isOwn && "order-2")}>
+                <Link href={isOwn ? "/profile" : `/users/${data.senderId}`} aria-label={t('chat.openProfile')} className={clsx(isOwn && "order-2")}>
                     <Avataar user={data.sender} />
-                </div>
+                </Link>
                 <div className={clsx("flex min-w-0 max-w-[80%] flex-col gap-1.5 sm:max-w-[70%]", isOwn && "items-end")}>
                     <div className="flex items-center gap-1">
                         <div className="text-sm text-gray-500">
@@ -272,7 +274,7 @@ const MessageBox = ({ isLast, data, users, flash, onJump }: Props) => {
                             <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
                                 <ChatBubble
                                     variant={isOwn ? 'sent' : 'received'}
-                                    media={!!data.image && !deleted}
+                                    media={!!data.image && !deleted && mediaKind !== 'file'}
                                     className={clsx("group/bubble", deleted && "opacity-70")}
                                 >
                                     {data.replyTo && (
@@ -296,6 +298,14 @@ const MessageBox = ({ isLast, data, users, flash, onJump }: Props) => {
                                             <Ban className="h-3.5 w-3.5 shrink-0" aria-hidden />
                                             {t('chat.deleted')}
                                         </span>
+                                    ) : data.image && mediaKind === 'file' ? (
+                                        <FileBubble
+                                            url={data.image}
+                                            name={data.fileName ?? t('chat.document')}
+                                            size={data.fileSize}
+                                            outgoing={outgoing}
+                                            onCancel={() => discardOutgoing(data.conversationId, data.id)}
+                                        />
                                     ) : data.image && mediaKind ? (
                                         <MediaBubble
                                             url={data.image}
@@ -388,7 +398,7 @@ const MessageBox = ({ isLast, data, users, flash, onJump }: Props) => {
                 </div>
             </div>
 
-            {data.image && mediaKind && viewerOpen && (
+            {data.image && mediaKind && mediaKind !== 'file' && viewerOpen && (
                 <MediaViewer url={data.image} kind={mediaKind} open={viewerOpen} onClose={() => setViewerOpen(false)} />
             )}
 

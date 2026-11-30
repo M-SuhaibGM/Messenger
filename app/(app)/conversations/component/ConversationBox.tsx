@@ -54,7 +54,8 @@ const ConversationBox = ({ data, selected }: Props) => {
             return t('chat.deletedShort')
         }
         if (lastMessage?.image) {
-            return urlKind(lastMessage.image) === 'video' ? t('conv.sentVideo') : t('conv.sentImage')
+            const kind = urlKind(lastMessage.image)
+            return kind === 'video' ? t('conv.sentVideo') : kind === 'file' ? t('conv.sentFile') : t('conv.sentImage')
         }
         if (lastMessage?.body) {
             // In a group, say who wrote it; in a 1:1 chat prefix only my own messages.

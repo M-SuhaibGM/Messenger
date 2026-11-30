@@ -1,9 +1,8 @@
 "use client"
 import { useEffect, useRef, useState } from "react";
 import { FieldValues, SubmitHandler, useForm } from 'react-hook-form'
-import { HiPhoto } from "react-icons/hi2";
 import { HiPaperAirplane } from "react-icons/hi";
-import { Check, Loader2, Pencil, Reply, X } from "lucide-react";
+import { Check, FileText, Image as ImageIcon, Loader2, Paperclip, Pencil, Reply, X } from "lucide-react";
 import toast from "react-hot-toast";
 import useConversation from "@/hooks/useConversation"
 import useOutbox from "@/hooks/useOutbox";
@@ -13,7 +12,8 @@ import useT from "@/hooks/useT";
 import { snippet, toPreview } from "@/lib/chat";
 import { editMessage } from "@/lib/socket";
 import { sendMedia, sendText } from "@/lib/outgoing";
-import { fileKind, MEDIA_ACCEPT, maxBytes } from "@/lib/media";
+import { DOC_ACCEPT, fileKind, MEDIA_ACCEPT, maxBytes } from "@/lib/media";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import MessageInput from "./MessageInput";
 import MediaPreviewDialog from "./MediaPreviewDialog";
 
@@ -25,7 +25,8 @@ const Form = () => {
     const uploading = useOutbox((s) => Object.values(s.meta).some((m) => m && m.kind !== 'text' && m.status === 'sending'))
     const target = useComposer((s) => s.targets[conversationId])
     const setTarget = useComposer((s) => s.setTarget)
-    const fileRef = useRef<HTMLInputElement>(null)
+    const mediaRef = useRef<HTMLInputElement>(null)
+    const docRef = useRef<HTMLInputElement>(null)
     const [picked, setPicked] = useState<File | null>(null)
     const pickedKind = picked ? fileKind(picked) : null
 
@@ -84,7 +85,7 @@ const Form = () => {
         if (uploading) return void toast.error(t('chat.uploadBusy'))
         const kind = fileKind(file)
         if (!kind) return void toast.error(t('chat.chooseMedia'))
-        if (file.size > maxBytes(kind)) return void toast.error(t(kind === 'video' ? 'chat.videoTooLarge' : 'chat.photoTooLarge'))
+        if (file.size > maxBytes(kind)) return void toast.error(t(kind === 'video' ? 'chat.videoTooLarge' : kind === 'file' ? 'chat.fileTooLarge' : 'chat.photoTooLarge'))
         setPicked(file) // opens the preview; nothing is uploaded until the user presses Send
     }
 
@@ -119,13 +120,22 @@ const Form = () => {
                 </div>
             )}
             <div className="flex w-full items-center gap-2 px-4 py-4 lg:gap-4">
-                <input ref={fileRef} type="file" accept={MEDIA_ACCEPT} className="hidden" onChange={onPickFile} />
+                <input ref={mediaRef} type="file" accept={MEDIA_ACCEPT} className="hidden" onChange={onPickFile} />
+                <input ref={docRef} type="file" accept={DOC_ACCEPT} className="hidden" onChange={onPickFile} />
                 {!isEdit && (
-                    <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} aria-label={t("chat.sendImage")} title={uploading ? t("chat.uploadBusy") : t("chat.sendImage")} className="disabled:opacity-50">
-                        {uploading
-                            ? <Loader2 size={30} className="text-sky-600 animate-spin" />
-                            : <HiPhoto size={30} className="text-sky-600 cursor-pointer hover:text-sky-700 transition" />}
-                    </button>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <button type="button" disabled={uploading} aria-label={t("chat.attach")} title={uploading ? t("chat.uploadBusy") : t("chat.attach")} className="disabled:opacity-50">
+                                {uploading
+                                    ? <Loader2 size={30} className="text-sky-600 animate-spin" />
+                                    : <Paperclip size={28} className="text-sky-600 cursor-pointer hover:text-sky-700 transition" />}
+                            </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" side="top" className="w-auto min-w-48">
+                            <DropdownMenuItem onSelect={() => mediaRef.current?.click()}><ImageIcon />{t("chat.attachMedia")}</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => docRef.current?.click()}><FileText />{t("chat.attachDocument")}</DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 )}
                 <form
                     onSubmit={handleSubmit(onSubmit)}

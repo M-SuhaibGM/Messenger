@@ -78,6 +78,9 @@ export interface Message {
     createdAt: string
     body: string | null
     image: string | null
+    /** Documents only (their URL is in `image`): the original name and size in bytes. */
+    fileName?: string | null
+    fileSize?: number | null
     /** Set when the text was edited. */
     editedAt: string | null
     /** Set when the sender deleted it for everyone (body and image are empty then). */
