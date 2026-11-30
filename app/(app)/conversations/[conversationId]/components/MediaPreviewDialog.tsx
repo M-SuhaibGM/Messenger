@@ -30,21 +30,21 @@ const MediaPreviewDialog = ({ file, kind, onCancel, onSend }: Props) => {
 
     return (
         <Dialog open={!!file} onOpenChange={(open) => { if (!open) onCancel(); }}>
-            <DialogContent closeLabel={t("chat.close")} className="max-w-lg">
-                <div className="flex flex-col">
+            <DialogContent closeLabel={t("chat.close")} className="max-w-lg lg:max-w-4xl">
+                <div className="flex min-w-0 flex-col lg:h-[80vh]">
                     <div className="px-5 pb-3 pt-5 pe-14">
                         <DialogTitle>{t("chat.previewTitle")}</DialogTitle>
                         <DialogDescription className="mt-1.5">{t("chat.previewDesc")}</DialogDescription>
                     </div>
 
-                    <div className={`flex max-h-[55vh] min-h-[10rem] items-center justify-center ${kind === "file" ? "bg-gray-100" : "bg-black"}`}>
+                    <div className={`flex max-h-[55vh] min-h-[10rem] items-center lg:min-h-0 lg:max-h-none lg:flex-1 justify-center ${kind === "file" ? "bg-gray-100" : "bg-black"}`}>
                         {kind === "file" && file && <FileIcon name={file.name} className="h-20 w-20 text-sky-600" />}
                         {url && kind === "video" && (
-                            <video src={url} controls playsInline preload="metadata" className="max-h-[55vh] w-full" />
+                            <video src={url} controls playsInline preload="metadata" className="max-h-[55vh] w-full lg:max-h-full lg:h-full" />
                         )}
                         {url && kind === "image" && (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={url} alt={file?.name ?? t("chat.imageAlt")} className="max-h-[55vh] w-full object-contain" />
+                            <img src={url} alt={file?.name ?? t("chat.imageAlt")} className="max-h-[55vh] w-full object-contain lg:max-h-full lg:h-full" />
                         )}
                     </div>
 
