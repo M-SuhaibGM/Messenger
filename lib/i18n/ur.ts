@@ -192,6 +192,11 @@ const ur: Record<Key, string> = {
   "drawer.confirmDesc": "یہ اس گفتگو اور اس کے تمام پیغامات کو اس میں شامل ہر شخص کے لیے ہمیشہ کے لیے حذف کر دے گا۔ اسے واپس نہیں کیا جا سکتا۔",
   "drawer.deleted": "چیٹ حذف کر دی گئی",
   "drawer.deleteFailed": "گفتگو حذف نہیں ہو سکی",
+  "drawer.clear": "چیٹ صاف کریں",
+  "drawer.clearDesc": "یہ اس گفتگو کے تمام پیغامات کو اس میں شامل ہر شخص کے لیے ہمیشہ کے لیے حذف کر دے گا۔ گفتگو باقی رہے گی۔ اسے واپس نہیں کیا جا سکتا۔",
+  "drawer.cleared": "چیٹ صاف کر دی گئی",
+  "drawer.clearFailed": "چیٹ صاف نہیں ہو سکی",
+  "drawer.profile": "پروفائل",
   // ---- people ----
   "people.title": "لوگ",
   "people.search": "لوگوں میں تلاش کریں",

@@ -92,12 +92,17 @@ export const ConversationsProvider = ({ initialItems, children }: { initialItems
                 router.push(removed?.isGroup ? "/groups" : "/conversations")
             }
         }
+        // Chat cleared: no messages, no reaction preview.
+        const clearHandler = ({ id }: { id: string }) => {
+            setItems((current) => current.map((c) => (c.id === id ? { ...c, messages: [], lastReaction: null } : c)))
+        }
         socket.on("conversation:new", newHandler)
         socket.on("message:new", messageHandler)
         socket.on("message:update", updateHandler)
         socket.on("message:seen", seenHandler)
         socket.on("conversation:remove", removeHandler)
         socket.on("conversation:reaction", reactionHandler)
+        socket.on("conversation:clear", clearHandler)
 
         return () => {
             socket.off("conversation:new", newHandler)
@@ -106,6 +111,7 @@ export const ConversationsProvider = ({ initialItems, children }: { initialItems
             socket.off("message:seen", seenHandler)
             socket.off("conversation:remove", removeHandler)
             socket.off("conversation:reaction", reactionHandler)
+            socket.off("conversation:clear", clearHandler)
         }
     }, [addConversation, conversationId, router])
 

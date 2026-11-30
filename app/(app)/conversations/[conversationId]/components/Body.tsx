@@ -103,6 +103,14 @@ const Body = ({ users, initialMessages, initialHasMore }: Props) => {
       setmessages((current) => current.map((m) => (m.id === messageId && !m.seenIds.includes(userId) ? { ...m, seenIds: [...m.seenIds, userId] } : m)))
     }
 
+    // Chat cleared by a member: empty the list (and the optimistic copies kept in the outbox).
+    const clearHandler = ({ id }: { id: string }) => {
+      if (id !== conversationId) return;
+      setmessages([]);
+      setHasMore(false);
+      useOutbox.setState((s) => ({ confirmed: { ...s.confirmed, [id]: [] } }));
+    }
+
     // After a dropped connection we may have missed events: reload the latest page and merge.
     const reconnectHandler = () => {
       conversationsApi.messages(conversationId)
@@ -114,6 +122,7 @@ const Body = ({ users, initialMessages, initialHasMore }: Props) => {
     socket.on('message:new', messageHandler)
     socket.on('message:update', updatemessageHandler)
     socket.on('message:seen', seenHandler)
+    socket.on('conversation:clear', clearHandler)
     socket.io.on('reconnect', reconnectHandler)
     document.addEventListener('visibilitychange', visibilityHandler)
     return () => {
@@ -122,6 +131,7 @@ const Body = ({ users, initialMessages, initialHasMore }: Props) => {
       socket.off('message:new', messageHandler)
       socket.off('message:update', updatemessageHandler)
       socket.off('message:seen', seenHandler)
+      socket.off('conversation:clear', clearHandler)
       socket.io.off('reconnect', reconnectHandler)
     }
   }, [conversationId])

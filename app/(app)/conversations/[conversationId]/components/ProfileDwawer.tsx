@@ -14,12 +14,12 @@ import {
     AlertDialogFooter,
     AlertDialogHeader,
     AlertDialogTitle,
-    AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { conversationsApi, getErrorMessage } from "@/lib/api"
 import useConversation from "@/hooks/useConversation"
 import toast from "react-hot-toast"
-import { Loader2 } from "lucide-react"
+import { Eraser, Loader2, User as UserIcon } from "lucide-react"
+import Link from "next/link"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import AvatarGroup from "../../component/AvatarGroup"
@@ -37,6 +37,7 @@ interface Props {
 const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
     const t = useT()
     const [loading, setloading] = useState(false)
+    const [confirm, setConfirm] = useState<'clear' | 'delete' | null>(null)
     const otherUser = useOtherUser(data)
     const { conversationId } = useConversation()
     const { members } = useActiveList()
@@ -61,6 +62,20 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
         return formatDate(data.createdAt, 'PP')
     }, [data.createdAt])
 
+    const onClear = () => {
+        setloading(true)
+        conversationsApi.clear(conversationId)
+            .then(() => {
+                setConfirm(null)
+                isClose()
+                toast.success(t("drawer.cleared"))
+            })
+            .catch((error: unknown) => {
+                toast.error(getErrorMessage(error, t('drawer.clearFailed')))
+            })
+            .finally(() => setloading(false));
+    }
+
     const onDelete = () => {
         setloading(true)
         conversationsApi.remove(conversationId)
@@ -78,7 +93,7 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
         <Transition.Root show={isOpen} as={Fragment}>
 
             <Dialog as='div' className="relative z-50" onClose={isClose}>
-                <AlertDialog>
+                <AlertDialog open={confirm !== null} onOpenChange={(open) => !open && setConfirm(null)}>
                     <Transition.Child
                         as={Fragment}
                         enter="ease-out duration-500"
@@ -134,14 +149,26 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
                                                     </div>
                                                 </div>
                                                 <div className="flex gap-10 my-8 justify-center">
-                                                    <div className="flex flex-col gap-3 items-center cursor-pointer hover:opacity-75">
+                                                    {!data.isGroup && (
+                                                        <Link href={`/users/${otherUser.id}`} className="flex flex-col gap-3 items-center hover:opacity-75">
+                                                            <div className="w-10 h-10 bg-neutral-100 rounded-full flex items-center justify-center">
+                                                                <UserIcon size={20} />
+                                                            </div>
+                                                            <div className="text-sm font-light text-neutral-600">{t("drawer.profile")}</div>
+                                                        </Link>
+                                                    )}
+                                                    <button type="button" onClick={() => setConfirm('clear')} className="flex flex-col gap-3 items-center hover:opacity-75">
                                                         <div className="w-10 h-10 bg-neutral-100 rounded-full flex items-center justify-center">
-                                                            <AlertDialogTrigger>
-                                                                <IoTrash size={20} />
-                                                            </AlertDialogTrigger>
+                                                            <Eraser size={20} />
+                                                        </div>
+                                                        <div className="text-sm font-light text-neutral-600">{t("drawer.clear")}</div>
+                                                    </button>
+                                                    <button type="button" onClick={() => setConfirm('delete')} className="flex flex-col gap-3 items-center hover:opacity-75">
+                                                        <div className="w-10 h-10 bg-neutral-100 rounded-full flex items-center justify-center">
+                                                            <IoTrash size={20} />
                                                         </div>
                                                         <div className="text-sm font-light text-neutral-600">{t("drawer.delete")}</div>
-                                                    </div>
+                                                    </button>
                                                 </div>
                                                 <div className="w-full pt-5">
                                                     <dl className="space-y-8 px-4 sm:space-y-6 sm:px-6">
@@ -248,12 +275,12 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
                         <AlertDialogHeader>
                             <AlertDialogTitle>{t("drawer.sure")}</AlertDialogTitle>
                             <AlertDialogDescription>
-                                {t("drawer.confirmDesc")}
+                                {confirm === 'clear' ? t("drawer.clearDesc") : t("drawer.confirmDesc")}
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                             <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-                            <Button disabled={loading} onClick={onDelete} variant='outline' className="bg-red-500 text-white hover:bg-red-600">{t("drawer.delete")} {loading && <Loader2 className="animate-spin h-3 w-3" />}</Button>
+                            <Button disabled={loading} onClick={confirm === 'clear' ? onClear : onDelete} variant='outline' className="bg-red-500 text-white hover:bg-red-600">{confirm === 'clear' ? t("drawer.clear") : t("drawer.delete")} {loading && <Loader2 className="animate-spin h-3 w-3" />}</Button>
                         </AlertDialogFooter>
                     </AlertDialogContent>
                 </AlertDialog>

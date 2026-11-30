@@ -87,6 +87,7 @@ const ProfilePopup = ({ data, otherUser, isOpen, onClose }: Props) => {
                             </dl>
                             <Link
                                 href={`/users/${otherUser.id}`}
+                                onClick={onClose}
                                 className="inline-flex items-center gap-2 text-sm font-semibold text-sky-600 transition hover:text-sky-700"
                             >
                                 {t("drawer.viewProfile")}

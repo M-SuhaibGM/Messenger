@@ -190,6 +190,11 @@ const en = {
   "drawer.confirmDesc": "This permanently deletes this conversation and all of its messages for everyone in it. This can't be undone.",
   "drawer.deleted": "Chat deleted",
   "drawer.deleteFailed": "Could not delete the conversation",
+  "drawer.clear": "Clear chat",
+  "drawer.clearDesc": "This permanently deletes all messages in this conversation for everyone in it. The conversation itself stays. This can't be undone.",
+  "drawer.cleared": "Chat cleared",
+  "drawer.clearFailed": "Could not clear the chat",
+  "drawer.profile": "Profile",
   // ---- people ----
   "people.title": "People",
   "people.search": "Search people",

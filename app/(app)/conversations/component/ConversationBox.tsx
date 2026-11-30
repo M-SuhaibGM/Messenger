@@ -1,5 +1,5 @@
 "use client"
-import { useMemo, useCallback } from "react";
+import { useMemo, useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { formatDate } from "@/lib/dates";
@@ -11,6 +11,7 @@ import useOtherUser from "@/hooks/useOtherUser";
 import clsx from "clsx";
 import Avataar from "@/components/ui/Avataar";
 import AvatarGroup from "./AvatarGroup";
+import ProfilePopup from "../[conversationId]/components/ProfilePopup";
 
 interface Props {
     data: FullConversationType
@@ -23,6 +24,7 @@ const ConversationBox = ({ data, selected }: Props) => {
     const t = useT()
     const otherUser = useOtherUser(data)
     const { user: me } = useAuth();
+    const [openPopup, setOpenPopup] = useState(false)
 
 
     const handleClick = useCallback(() => {
@@ -64,8 +66,13 @@ const ConversationBox = ({ data, selected }: Props) => {
 
     const time = reaction?.at ?? lastMessage?.createdAt
     return (
+        <>
+        {openPopup && <ProfilePopup data={data} otherUser={otherUser} isOpen onClose={() => setOpenPopup(false)} />}
         <div className={clsx("w-full relative flex items-center gap-3 hover:bg-neutral-100 rounded-lg transition cursor-pointer p-3", selected ? "bg-neutral-100" : "bg-white")} onClick={handleClick}>
-            {data.isGroup ? (<AvatarGroup users={data.users} />) : (<Avataar user={otherUser} />)}
+            {/* The picture opens the profile popup; the rest of the row opens the chat. */}
+            <div role="button" tabIndex={0} aria-label={t('chat.openProfile')} className="shrink-0" onClick={(e) => { e.stopPropagation(); setOpenPopup(true) }} onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); setOpenPopup(true) } }}>
+                {data.isGroup ? (<AvatarGroup users={data.users} />) : (<Avataar user={otherUser} />)}
+            </div>
 
             <div className="min-w-0 flex-1">
                 <div className="focus:outline-none">
@@ -88,6 +95,7 @@ const ConversationBox = ({ data, selected }: Props) => {
                 </div>
             </div>
         </div>
+        </>
     )
 }
 
