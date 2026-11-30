@@ -143,7 +143,6 @@ export const conversationsApi = {
     createDirect: (userId: string) => data(http.post<FullConversationType>('/conversations', { userId })),
     createGroup: (body: { name: string; members: string[] }) =>
         data(http.post<FullConversationType>('/conversations', { isGroup: true, ...body })),
-    remove: (id: string) => data(http.delete<{ ok: true }>(`/conversations/${id}`)),
     clear: (id: string) => data(http.delete<{ ok: true }>(`/conversations/${id}/messages`)),
     messages: (id: string, params?: { before?: string; limit?: number }) =>
         data(http.get<{ messages: FullMessageType[]; hasMore: boolean }>(`/conversations/${id}/messages`, { params })),
