@@ -42,14 +42,15 @@ const Shell = ({ children }: { children: ReactNode }) => {
         <ConversationsProvider initialItems={conversations ?? []}>
         <DrawerProvider>
             <MessageAlerts />
-            <div className="flex h-full">
+            {/* Pinned to the viewport so the document itself can never scroll (e.g. via scrollIntoView) and leave an empty band below the app. */}
+            <div className="fixed inset-0 flex overflow-hidden">
                 <DesktopSidebar />
                 <SidePanel
                     kind={kind}
                     mobileVisible={mobileList}
                     users={contacts}
                 />
-                <main className={clsx("h-full min-w-0 flex-1", mobileList ? "hidden lg:block" : "block")}>
+                <main className={clsx("h-full min-w-0 flex-1 overflow-hidden",mobileList ? "hidden lg:block" : "block")}>
                     {children}
                 </main>
             </div>
