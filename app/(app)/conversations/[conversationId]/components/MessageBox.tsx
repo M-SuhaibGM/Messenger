@@ -334,7 +334,7 @@ const MessageBox = ({ isLast, data, users, flash, onJump }: Props) => {
                                     {data.body && <DropdownMenuItem onSelect={copy}><Copy />{t('chat.copy')}</DropdownMenuItem>}
                                     {canEdit && <DropdownMenuItem onSelect={edit}><Pencil />{t('chat.edit')}</DropdownMenuItem>}
                                     {canAct && isOwn && (
-                                        <DropdownMenuItem onSelect={() => setConfirmDelete(true)} className="text-red-600 focus:text-red-600">
+                                        <DropdownMenuItem onSelect={() => setTimeout(() => setConfirmDelete(true), 0)} className="text-red-600 focus:text-red-600">
                                             <Trash2 />{t('chat.delete')}
                                         </DropdownMenuItem>
                                     )}
