@@ -142,6 +142,8 @@ const en = {
   "chat.discard": "Remove",
   "chat.cancelUpload": "Cancel upload",
   "chat.messageFailed": "Message failed to send",
+  "chat.pasteTruncated": "Only the first 5,000 characters were pasted",
+  "chat.tooLong": "Message is too long (max 5,000 characters)",
   "chat.imageFailed": "Could not send the image",
   "chat.imageAlt": "Image",
   "chat.viewDetails": "Chat details",

@@ -2,7 +2,7 @@ import axios from 'axios'
 import toast from 'react-hot-toast'
 import useOutbox from '@/hooks/useOutbox'
 import { getErrorMessage, uploadApi } from '@/lib/api'
-import { toPreview } from '@/lib/chat'
+import { MESSAGE_TOO_LONG, toPreview } from '@/lib/chat'
 import { t } from '@/lib/i18n'
 import type { MediaKind } from '@/lib/media'
 import { sendMessage } from '@/lib/socket'
@@ -59,8 +59,10 @@ async function runText(conversationId: string, tempId: string, body: string, rep
         const message = await sendMessage({ conversationId, body, replyToId })
         store().resolve(conversationId, tempId, message)
     } catch (error) {
-        const text = failureMessage(error, t('chat.messageFailed'))
+        const tooLong = error instanceof Error && error.message === MESSAGE_TOO_LONG
+        const text = tooLong ? t('chat.tooLong') : failureMessage(error, t('chat.messageFailed'))
         store().fail(tempId, text)
+        if (tooLong) store().setMeta(tempId, { noRetry: true })
         toast.error(text)
     }
 }

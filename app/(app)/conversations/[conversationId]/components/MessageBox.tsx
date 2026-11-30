@@ -369,9 +369,11 @@ const MessageBox = ({ isLast, data, users, flash, onJump }: Props) => {
                     {failed && (
                         <div className="flex items-center gap-3 text-xs" role="alert">
                             <span className="font-medium text-red-600">{t('chat.notSent')}</span>
-                            <button type="button" onClick={() => retryOutgoing(data.conversationId, data.id)} className="inline-flex items-center gap-1 font-medium text-sky-700 hover:underline">
-                                <RotateCw className="h-3 w-3" aria-hidden />{t('chat.retry')}
-                            </button>
+                            {!outgoing?.noRetry && (
+                                <button type="button" onClick={() => retryOutgoing(data.conversationId, data.id)} className="inline-flex items-center gap-1 font-medium text-sky-700 hover:underline">
+                                    <RotateCw className="h-3 w-3" aria-hidden />{t('chat.retry')}
+                                </button>
+                            )}
                             <button type="button" onClick={() => discardOutgoing(data.conversationId, data.id)} className="inline-flex items-center gap-1 text-gray-500 hover:underline">
                                 <Trash2 className="h-3 w-3" aria-hidden />{t('chat.discard')}
                             </button>

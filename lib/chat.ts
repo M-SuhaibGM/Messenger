@@ -2,6 +2,10 @@ import type { FullConversationType, FullMessageType, ReplyPreview } from '@/type
 import type { Key } from '@/lib/i18n'
 import { urlKind } from '@/lib/media'
 
+/** Longest message body; the backend enforces the same limit and answers with MESSAGE_TOO_LONG. */
+export const MAX_MESSAGE_LENGTH = 5000
+export const MESSAGE_TOO_LONG = 'MESSAGE_TOO_LONG'
+
 /** The quick reactions offered on every message. */
 export const REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const
 

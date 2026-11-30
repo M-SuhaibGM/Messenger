@@ -2,6 +2,7 @@
 import EmpityState from "@/components/ui/EmpityState";
 import ConversationViewSkeleton from "@/components/skeletons/ConversationViewSkeleton";
 import { useAuth } from "@/context/AuthContext";
+import { useConversations } from "@/context/ConversationsContext";
 import useConversation from "@/hooks/useConversation";
 import useFetch from "@/hooks/useFetch";
 import { conversationsApi } from "@/lib/api";
@@ -11,11 +12,14 @@ import Form from "./components/Form";
 
 const ConversationView = ({ conversationId }: { conversationId: string }) => {
     const { user } = useAuth()
-    // Conversation details and the latest messages load in parallel.
-    const { data: conversation, error } = useFetch(() => conversationsApi.get(conversationId), [conversationId])
-    const { data: page } = useFetch(() => conversationsApi.messages(conversationId), [conversationId])
+    const { chats, groups } = useConversations()
+    // The list is already loaded: only ask the server when the conversation is not in it.
+    const listed = chats.find((c) => c.id === conversationId) ?? groups.find((c) => c.id === conversationId)
+    const { data: fetched, error } = useFetch(() => (listed ? Promise.resolve(null) : conversationsApi.get(conversationId)), [conversationId])
+    const { data: page, error: pageError } = useFetch(() => conversationsApi.messages(conversationId), [conversationId])
+    const conversation = listed ?? fetched
 
-    if (error) {
+    if (error || pageError) {
         return (
             <div className="h-full">
                 <EmpityState />

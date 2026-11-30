@@ -11,6 +11,8 @@ export interface OutgoingMeta {
     /** Kept so a failed message can be retried. */
     file?: File
     error?: string
+    /** The server rejected the content itself, so sending it again cannot work. */
+    noRetry?: boolean
 }
 
 // Lets the message form show a message immediately (optimistic UI) and hand the

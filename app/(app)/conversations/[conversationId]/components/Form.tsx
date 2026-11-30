@@ -34,6 +34,7 @@ const Form = () => {
         handleSubmit,
         setValue,
         setFocus,
+        watch,
     } = useForm<FieldValues>({
         defaultValues: {
             message: ""
@@ -135,6 +136,7 @@ const Form = () => {
                         id='message'
                         register={register}
                         required
+                        length={(watch('message') ?? '').length}
                         placeholder={t("chat.writeMessage")}
                     />
                     <button

@@ -144,6 +144,8 @@ const ur: Record<Key, string> = {
   "chat.discard": "ہٹائیں",
   "chat.cancelUpload": "اپ لوڈ منسوخ کریں",
   "chat.messageFailed": "پیغام بھیجا نہیں جا سکا",
+  "chat.pasteTruncated": "صرف پہلے 5,000 حروف پیسٹ کیے گئے",
+  "chat.tooLong": "پیغام بہت لمبا ہے (زیادہ سے زیادہ 5,000 حروف)",
   "chat.imageFailed": "تصویر بھیجی نہیں جا سکی",
   "chat.imageAlt": "تصویر",
   "chat.viewDetails": "چیٹ کی تفصیلات",
