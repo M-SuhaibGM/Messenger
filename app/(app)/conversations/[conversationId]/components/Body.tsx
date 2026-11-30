@@ -56,7 +56,21 @@ const Body = ({ initialMessages, initialHasMore }: Props) => {
     const socket = getSocket();
     if (!socket) return;
 
-    markSeen(conversationId);
+    // Debounced (400 ms trailing) and only while the tab is visible.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const sendSeen = () => {
+      clearTimeout(timer);
+      if (document.visibilityState === "visible") markSeen(conversationId);
+    };
+    const scheduleSeen = () => {
+      clearTimeout(timer);
+      timer = setTimeout(sendSeen, 400);
+    };
+    const visibilityHandler = () => {
+      if (document.visibilityState === "visible") sendSeen();
+    };
+
+    scheduleSeen();
 
     const messageHandler = (message: FullMessageType) => {
       if (message.conversationId !== conversationId) return;
@@ -64,7 +78,7 @@ const Body = ({ initialMessages, initialHasMore }: Props) => {
         // Our own message echoed back: drop its optimistic copy, nothing to mark as seen.
         useOutbox.getState().dropMatching(conversationId, message);
       } else {
-        markSeen(conversationId);
+        scheduleSeen();
       }
       setmessages((current) => (current.some((m) => m.id === message.id) ? current : [...current, message]));
     }
@@ -86,13 +100,16 @@ const Body = ({ initialMessages, initialHasMore }: Props) => {
       conversationsApi.messages(conversationId)
         .then(({ messages: latest }) => setmessages((current) => mergeById(current, latest)))
         .catch(() => { });
-      markSeen(conversationId);
+      scheduleSeen();
     }
 
     socket.on('message:new', messageHandler)
     socket.on('message:update', updatemessageHandler)
     socket.io.on('reconnect', reconnectHandler)
+    document.addEventListener('visibilitychange', visibilityHandler)
     return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', visibilityHandler)
       socket.off('message:new', messageHandler)
       socket.off('message:update', updatemessageHandler)
       socket.io.off('reconnect', reconnectHandler)
