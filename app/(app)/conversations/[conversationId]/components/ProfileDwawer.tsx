@@ -98,7 +98,6 @@ const ProfileDrawer = ({ data, isClose, isOpen }: Props) => {
                                     leaveFrom="translate-x-0"
                                     leaveTo="translate-x-full rtl:-translate-x-full"
                                 >
-                                  // Panel background + text
                                     <Dialog.Panel className="pointer-events-auto w-screen max-w-md">
                                         {data.isGroup ? (
                                             <GroupInfo data={data} isClose={isClose} onClear={() => setConfirm(true)} />
