@@ -56,7 +56,7 @@ const VoiceBubble = ({ url, duration, outgoing, onCancel }: Props) => {
     };
 
     return (
-        <div className="flex w-60 items-center gap-3 p-1.5 sm:w-72">
+        <div className="flex w-60 items-center gap-3 px-1.5 pb-4 pt-1.5 sm:w-72">
             <button
                 type="button"
                 onClick={toggle}
@@ -65,7 +65,7 @@ const VoiceBubble = ({ url, duration, outgoing, onCancel }: Props) => {
             >
                 {playing ? <Pause className="h-5 w-5" aria-hidden /> : <Play className="h-5 w-5 rtl-flip" aria-hidden />}
             </button>
-            <div className="min-w-0 flex-1">
+            <div className="relative min-w-0 flex-1">
                 <div onClick={seek} className="relative flex h-7 cursor-pointer items-center gap-[2px]">
                     {bars.map((height, i) => (
                         <span
@@ -80,7 +80,7 @@ const VoiceBubble = ({ url, duration, outgoing, onCancel }: Props) => {
                         style={{ insetInlineStart: `calc(${progress * 100}% - ${progress * 12}px)` }}
                     />
                 </div>
-                <span className="mt-1 block text-xs tabular-nums opacity-70">
+                <span className="absolute start-0 top-full block text-xs tabular-nums opacity-70">
                     {formatDuration(playing || time ? time : total)}
                     {uploading && ` · ${outgoing.progress}%`}
                 </span>
