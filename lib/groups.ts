@@ -9,6 +9,8 @@ export const MAX_GROUP_NAME = 50
 export const MAX_GROUP_DESCRIPTION = 200
 
 
-/** The group admin is its creator. Older groups have no `creatorId`: the member named `Creater` is the admin. */
-export const isGroupAdmin = (group: { creatorId?: string | null; Creater: string | null }, user: { id: string; name: string | null }) =>
-    group.creatorId ? group.creatorId === user.id : !!group.Creater && group.Creater === user.name
+/** The group's admins. Older groups have no list yet: the members named `Creater` are the admins (same rule as the server). */
+export const isGroupAdmin = (group: { adminIds?: string[]; Creater: string | null; users: { id: string; name: string | null }[] }, userId: string) =>
+    group.adminIds?.length
+        ? group.adminIds.includes(userId)
+        : group.users.some((u) => u.id === userId && !!group.Creater && u.name === group.Creater)

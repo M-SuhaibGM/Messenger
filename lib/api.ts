@@ -148,6 +148,12 @@ export const conversationsApi = {
         data(http.patch<GroupUpdate>(`/conversations/${id}`, body)),
     /** Group admin: add people from my invite list. */
     addMembers: (id: string, members: string[]) => data(http.post<GroupUpdate>(`/conversations/${id}/members`, { members })),
+    /** Group admin: take someone else out of the group. */
+    removeMember: (id: string, userId: string) => data(http.delete<{ ok: true }>(`/conversations/${id}/members/${userId}`)),
+    /** Group admin: make a member an admin, or dismiss an admin. */
+    setAdmin: (id: string, userId: string, admin: boolean) =>
+        data(admin ? http.post<GroupUpdate>(`/conversations/${id}/admins/${userId}`) : http.delete<GroupUpdate>(`/conversations/${id}/admins/${userId}`)),
+    leave: (id: string) => data(http.post<{ ok: true }>(`/conversations/${id}/leave`)),
     search: (id: string, q: string) =>
         data(http.get<{ id: string; body: string; createdAt: string; senderId: string }[]>(`/conversations/${id}/search`, { params: { q } })),
     clear: (id: string) => data(http.delete<{ ok: true }>(`/conversations/${id}/messages`)),

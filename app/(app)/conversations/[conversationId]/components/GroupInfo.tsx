@@ -1,7 +1,7 @@
 "use client"
 import { useEffect, useMemo, useRef, useState } from "react"
 import toast from "react-hot-toast"
-import { Camera, Check, Eraser, Loader2, Pencil, Search, Share2, UserPlus, Users, X } from "lucide-react"
+import { Camera, Check, Eraser, Loader2, LogOut, Pencil, Search, Share2, UserPlus, Users, X } from "lucide-react"
 import { Avatar, AvatarImage } from "@/components/ui/avatar"
 import { Input } from "@/components/ui/input"
 import { useAuth } from "@/context/AuthContext"
@@ -37,7 +37,7 @@ const GroupInfo = ({ data, isClose, onClear }: Props) => {
     const t = useT()
     const { user: me } = useAuth()
     const jumpTo = useJump((s) => s.jumpTo)
-    const admin = !!me && isGroupAdmin(data, me)
+    const admin = !!me && isGroupAdmin(data, me.id)
 
     const [editing, setEditing] = useState<"name" | "description" | null>(null)
     const [draft, setDraft] = useState("")
@@ -51,6 +51,24 @@ const GroupInfo = ({ data, isClose, onClear }: Props) => {
     const [memberSearch, setMemberSearch] = useState(false)
     const [memberQuery, setMemberQuery] = useState("")
     const [adding, setAdding] = useState(false)
+
+    const [selectedId, setSelectedId] = useState<string | null>(null) // member whose admin actions are open
+    const [confirm, setConfirm] = useState<"remove" | "leave" | null>(null)
+    const [busy, setBusy] = useState(false)
+
+    /** Runs a member action; the group change itself comes back through `conversation:update` / `conversation:remove`. */
+    const run = async (action: Promise<unknown>, failed: string) => {
+        setBusy(true)
+        try {
+            await action
+            setSelectedId(null)
+            setConfirm(null)
+        } catch (error) {
+            toast.error(getErrorMessage(error, failed))
+        } finally {
+            setBusy(false)
+        }
+    }
 
     const save = async (body: { name?: string; description?: string; image?: string | null }) => {
         setSaving(true)
@@ -168,7 +186,7 @@ const GroupInfo = ({ data, isClose, onClear }: Props) => {
                 ) : (
                     <div className="mt-4 flex w-full items-center justify-center gap-3">
                         <h3 className="min-w-0 break-words text-center text-2xl font-semibold text-gray-900">{data.name}</h3>
-                        {admin && <button type="button" onClick={() => edit("name")} aria-label={t("group.editName")} className="rounded-full p-1 text-gray-500 hover:text-gray-700"><Pencil size={18} /></button>}
+                        {admin && <button type="button" onClick={() => edit("name")} aria-label={t("group.editName")} className="rounded-full p-1 text-gray-700 hover:text-sky-600" title={t("group.editName")}><Pencil size={18} /></button>}
                     </div>
                 )}
                 <p className="mt-1 text-sm text-gray-500">{t("group.subtitle", { n: data.users.length })}</p>
@@ -231,7 +249,7 @@ const GroupInfo = ({ data, isClose, onClear }: Props) => {
                             <button type="button" onClick={() => edit("description")} className="text-sm text-green-600 hover:text-green-700">{t("group.addDescription")}</button>
                         ) : null}
                         {admin && (
-                            <button type="button" onClick={() => edit("description")} aria-label={t("group.editDescription")} className="shrink-0 rounded-full p-1 text-gray-500 hover:text-gray-700"><Pencil size={18} /></button>
+                            <button type="button" onClick={() => edit("description")} aria-label={t("group.editDescription")} className="shrink-0 rounded-full p-1 text-gray-700 hover:text-sky-600" title={t("group.editDescription")}><Pencil size={18} /></button>
                         )}
                     </>
                 )}
@@ -254,19 +272,72 @@ const GroupInfo = ({ data, isClose, onClear }: Props) => {
                             </button>
                         </li>
                     )}
-                    {members.map((u) => (
-                        <li key={u.id} className="flex items-center gap-4 py-2">
-                            <Avatar className="h-12 w-12">
-                                <AvatarImage src={u.image ?? "/user.png"} alt="" className="object-cover" />
-                            </Avatar>
-                            <div className="min-w-0 flex-1">
-                                <p className="truncate text-sm font-medium text-gray-900">{u.id === me?.id ? t("group.you") : u.name}</p>
-                                {(u.bio || u.username) && <p className="truncate text-xs text-gray-500">{u.bio || `@${u.username}`}</p>}
-                            </div>
-                            {isGroupAdmin(data, u) && <span className="shrink-0 rounded bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700">{t("group.admin")}</span>}
-                        </li>
-                    ))}
+                    {members.map((u) => {
+                        const manageable = admin && u.id !== me?.id
+                        const open = manageable && selectedId === u.id
+                        const isAdmin = isGroupAdmin(data, u.id)
+                        return (
+                            <li key={u.id}>
+                                <button
+                                    type="button"
+                                    disabled={!manageable}
+                                    onClick={() => { setSelectedId(open ? null : u.id); setConfirm(null) }}
+                                    aria-expanded={manageable ? open : undefined}
+                                    className="flex w-full items-center gap-4 py-2 text-start disabled:cursor-default"
+                                >
+                                    <Avatar className="h-12 w-12">
+                                        <AvatarImage src={u.image ?? "/user.png"} alt="" className="object-cover" />
+                                    </Avatar>
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate text-sm font-medium text-gray-900">{u.id === me?.id ? t("group.you") : u.name}</span>
+                                        {(u.bio || u.username) && <span className="block truncate text-xs text-gray-500">{u.bio || `@${u.username}`}</span>}
+                                    </span>
+                                    {isAdmin && <span className="shrink-0 rounded bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700">{t("group.admin")}</span>}
+                                </button>
+                                {open && (
+                                    <div className="mb-2 ms-16 rounded-lg bg-gray-100 p-2">
+                                        {confirm === "remove" ? (
+                                            <>
+                                                <p className="px-2 py-1 text-sm text-gray-900">{t("group.removeAsk", { name: u.name ?? "" })}</p>
+                                                <div className="flex justify-end gap-2">
+                                                    <button type="button" onClick={() => setConfirm(null)} className="rounded-full px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-200">{t("common.cancel")}</button>
+                                                    <button type="button" disabled={busy} onClick={() => run(conversationsApi.removeMember(data.id, u.id), t("group.removeFailed"))} className="inline-flex items-center gap-2 rounded-full bg-red-500 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-600 disabled:opacity-50">
+                                                        {busy && <Loader2 className="h-3 w-3 animate-spin" />}
+                                                        {t("group.remove")}
+                                                    </button>
+                                                </div>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <button type="button" disabled={busy} onClick={() => run(conversationsApi.setAdmin(data.id, u.id, !isAdmin), t("group.adminFailed"))} className="block w-full rounded px-2 py-2 text-start text-sm text-gray-900 hover:bg-gray-200 disabled:opacity-50">
+                                                    {isAdmin ? t("group.dismissAdmin") : t("group.makeAdmin")}
+                                                </button>
+                                                <button type="button" onClick={() => setConfirm("remove")} className="block w-full rounded px-2 py-2 text-start text-sm text-red-600 hover:bg-gray-200">{t("group.remove")}</button>
+                                            </>
+                                        )}
+                                    </div>
+                                )}
+                            </li>
+                        )
+                    })}
                 </ul>
+                {confirm === "leave" ? (
+                    <div className="mt-4 rounded-lg bg-gray-100 p-3">
+                        <p className="text-sm text-gray-900">{t("group.leaveAsk")}</p>
+                        <div className="mt-2 flex justify-end gap-2">
+                            <button type="button" onClick={() => setConfirm(null)} className="rounded-full px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-200">{t("common.cancel")}</button>
+                            <button type="button" disabled={busy} onClick={() => run(conversationsApi.leave(data.id), t("group.leaveFailed"))} className="inline-flex items-center gap-2 rounded-full bg-red-500 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-600 disabled:opacity-50">
+                                {busy && <Loader2 className="h-3 w-3 animate-spin" />}
+                                {t("group.leaveBtn")}
+                            </button>
+                        </div>
+                    </div>
+                ) : (
+                    <button type="button" onClick={() => { setConfirm("leave"); setSelectedId(null) }} className="mt-4 flex w-full items-center gap-4 rounded-lg py-2 text-start text-red-600 hover:bg-gray-100">
+                        <span className="flex h-12 w-12 items-center justify-center"><LogOut size={22} /></span>
+                        <span className="text-sm font-medium">{t("group.leave")}</span>
+                    </button>
+                )}
             </div>
         </div>
     )
