@@ -20,7 +20,7 @@ const SettingsPanel = () => {
     return (
         <div className="flex h-full flex-col">
             <div className="flex items-center justify-between gap-2 px-5 py-4">
-                <div className="text-2xl font-bold text-neutral-800">{t("settings.title")}</div>
+                <div className="text-2xl font-semibold text-neutral-800">{t("settings.title")}</div>
                 <DrawerToggle />
             </div>
 

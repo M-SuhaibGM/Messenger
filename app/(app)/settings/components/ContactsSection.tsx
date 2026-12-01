@@ -14,11 +14,11 @@ const ContactsSection = () => {
 
             <div className="mt-5 grid grid-cols-2 gap-3">
                 <div className="rounded-xl bg-sky-50 p-4">
-                    <p className="text-3xl font-bold text-sky-700" data-testid="contacts-count">{contacts.length}</p>
+                    <p className="text-3xl font-semibold text-sky-700" data-testid="contacts-count">{contacts.length}</p>
                     <p className="mt-0.5 text-xs font-medium text-gray-600">{t("settings.contacts.count")}</p>
                 </div>
                 <div className="rounded-xl bg-gray-100 p-4">
-                    <p className="text-3xl font-bold text-gray-800">{pendingCount}</p>
+                    <p className="text-3xl font-semibold text-gray-800">{pendingCount}</p>
                     <p className="mt-0.5 text-xs font-medium text-gray-600">{t("settings.contacts.waiting")}</p>
                 </div>
             </div>

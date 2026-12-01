@@ -189,7 +189,7 @@ const MessageBox = ({ isLast, data, users, flash, onJump }: Props) => {
                     aria-label={emoji}
                     aria-pressed={myReaction === emoji}
                     className={clsx(
-                        "flex h-9 w-9 items-center justify-center rounded-full text-xl transition hover:scale-110 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        "flex h-9 w-9 items-center justify-center rounded-full text-xl transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         myReaction === emoji && "bg-sky-100",
                     )}
                 >
@@ -201,7 +201,7 @@ const MessageBox = ({ isLast, data, users, flash, onJump }: Props) => {
                 onClick={openPicker}
                 aria-label={t('chat.moreReactions')}
                 title={t('chat.moreReactions')}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-600 transition hover:scale-110 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-600 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
                 <Plus className="h-5 w-5" />
             </button>

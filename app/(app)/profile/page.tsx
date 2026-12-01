@@ -157,7 +157,7 @@ const ProfilePage = () => {
         <div className="h-full overflow-y-auto bg-gray-50 pb-24 lg:pb-8">
             <div className="mx-auto max-w-2xl px-4 sm:px-6">
                 <div id="profile-top" className="mt-6 scroll-mt-6 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-                    <div className="h-28 bg-gradient-to-r from-sky-400 via-sky-500 to-blue-600 sm:h-36" />
+                    <div className="h-28 bg-gray-200 sm:h-36" />
 
                     <div className="px-6 pb-6">
                         <div className="-mt-12 flex items-end justify-between sm:-mt-14">
@@ -191,7 +191,7 @@ const ProfilePage = () => {
                             </button>
                         </div>
 
-                        <h1 className="mt-4 text-2xl font-bold text-gray-900">{user.name || t("profile.yourProfile")}</h1>
+                        <h1 className="mt-4 text-2xl font-semibold text-gray-900">{user.name || t("profile.yourProfile")}</h1>
                         <p className="text-sm text-gray-500">
                             {user.username ? `@${user.username}` : t("profile.noUsername")}
                             {user.role ? ` · ${user.role}` : ""}

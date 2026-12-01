@@ -14,7 +14,7 @@ import InviteRow, { outlineBtn, primaryBtn } from "./components/InviteRow"
 
 const Stat = ({ label, value, tone }: { label: string; value: number; tone: string }) => (
     <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-        <p className={`text-2xl font-bold ${tone}`}>{value}</p>
+        <p className={`text-2xl font-semibold ${tone}`}>{value}</p>
         <p className="mt-0.5 text-xs font-medium text-gray-500">{label}</p>
     </div>
 )
@@ -64,7 +64,7 @@ const InvitePage = () => {
     return (
         <div className="h-full overflow-y-auto bg-gray-50 pb-24 lg:pb-8">
             <div className="mx-auto max-w-2xl px-4 sm:px-6">
-                <h1 className="mt-6 text-2xl font-bold text-gray-900">{t("inv.title")}</h1>
+                <h1 className="mt-6 text-2xl font-semibold text-gray-900">{t("inv.title")}</h1>
                 <p className="mt-1 text-sm text-gray-500">
                     {t("inv.intro")}
                 </p>

@@ -24,7 +24,7 @@ const AuthField = forwardRef<HTMLInputElement, Props>(({ label, error, type, id,
                     type={isPassword && visible ? "text" : type}
                     aria-invalid={Boolean(error)}
                     aria-describedby={error ? `${inputId}-error` : undefined}
-                    className={`h-12 w-full rounded-xl border bg-gray-100 px-4 text-base outline-none transition placeholder:text-gray-500 focus:border-[#0866ff] focus:bg-white focus:ring-2 focus:ring-[#0866ff]/20 disabled:opacity-60 ${error ? "border-red-500" : "border-transparent"} ${isPassword ? "pe-12" : ""} ${className}`}
+                    className={`h-12 w-full rounded-xl border bg-gray-100 px-4 text-base outline-none transition placeholder:text-gray-500 focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-600/20 disabled:opacity-60 ${error ? "border-red-500" : "border-transparent"} ${isPassword ? "pe-12" : ""} ${className}`}
                     {...rest}
                 />
                 {isPassword && (

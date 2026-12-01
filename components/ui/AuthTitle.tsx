@@ -9,7 +9,7 @@ const AuthTitle = ({ id }: { id: "login" | "register" | "forgot" | "reset" }) =>
     return (
         <>
             {pre && <>{pre} </>}
-            <span className="text-[#0866ff]">{t(`auth.${id}.titleHl`)}</span>
+            <span className="text-blue-600">{t(`auth.${id}.titleHl`)}</span>
             {post && <> {post}</>}
         </>
     )

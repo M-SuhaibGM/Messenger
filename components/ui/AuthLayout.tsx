@@ -28,7 +28,7 @@ const AuthLayout = ({ title, subtitle, children }: { title: ReactNode; subtitle?
         <div className="mx-auto grid min-h-screen max-w-6xl items-center gap-10 px-6 py-10 lg:grid-cols-2">
             <section className="mx-auto w-full max-w-[420px] lg:mx-0">
                 <Logo />
-                <h1 className="mt-6 text-4xl font-extrabold leading-tight tracking-tight text-gray-900 sm:text-5xl">{title}</h1>
+                <h1 className="mt-6 text-4xl font-semibold leading-tight tracking-tight text-gray-900 sm:text-5xl">{title}</h1>
                 {subtitle && <p className="mt-4 text-base text-gray-600">{subtitle}</p>}
                 <div className="mt-8">{children}</div>
             </section>

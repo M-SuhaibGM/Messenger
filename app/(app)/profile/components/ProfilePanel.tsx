@@ -57,7 +57,7 @@ const ProfilePanel = () => {
     return (
         <div className="flex h-full flex-col">
             <div className="flex items-center justify-between gap-2 px-5 py-4">
-                <div className="text-2xl font-bold text-neutral-800">{t("settings.profile.title")}</div>
+                <div className="text-2xl font-semibold text-neutral-800">{t("settings.profile.title")}</div>
                 <DrawerToggle />
             </div>
 
@@ -100,7 +100,7 @@ const ProfilePanel = () => {
                         aria-label={t("pp.completeness")}
                         className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-100"
                     >
-                        <div className={cn("h-full rounded-full transition-all", percent === 100 ? "bg-green-500" : "bg-sky-500")} style={{ width: `${percent}%` }} />
+                        <div className={cn("h-full rounded-full", percent === 100 ? "bg-green-500" : "bg-sky-500")} style={{ width: `${percent}%` }} />
                     </div>
                     {todo.length > 0 ? (
                         <ul className="mt-2">

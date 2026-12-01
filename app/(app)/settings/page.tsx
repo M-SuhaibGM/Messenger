@@ -18,7 +18,7 @@ const SettingsPage = () => {
         <div className="h-full overflow-y-auto bg-gray-50 pb-24 lg:pb-8">
             <div className="mx-auto max-w-2xl space-y-6 px-4 sm:px-6">
                 <header className="pt-6">
-                    <h1 className="text-2xl font-bold text-gray-900">{t("settings.title")}</h1>
+                    <h1 className="text-2xl font-semibold text-gray-900">{t("settings.title")}</h1>
                     <p className="mt-1 text-sm text-gray-500">{t("settings.subtitle")}</p>
                 </header>
 

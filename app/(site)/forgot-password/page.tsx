@@ -46,7 +46,7 @@ export default function ForgotPasswordPage() {
         </form>
       )}
       <p className="mt-6 text-sm text-gray-600">
-        <Link href="/" className="font-semibold text-[#0866ff] hover:underline">{t("auth.backLogin")}</Link>
+        <Link href="/" className="font-semibold text-blue-600 hover:underline">{t("auth.backLogin")}</Link>
       </p>
     </AuthLayout>
   )

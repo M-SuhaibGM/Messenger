@@ -31,7 +31,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
           <div className="mx-auto w-full max-w-[420px] lg:mx-0">
           <Logo />
           <div key={isRegister && !signedIn ? "register" : "login"} className="animate-auth-in">
-            <h1 className="mt-6 text-4xl font-extrabold leading-tight tracking-tight text-gray-900 sm:text-5xl">
+            <h1 className="mt-6 text-4xl font-semibold leading-tight tracking-tight text-gray-900 sm:text-5xl">
               <AuthTitle id={isRegister && !signedIn ? "register" : "login"} />
             </h1>
             <p className="mt-4 text-base text-gray-600">

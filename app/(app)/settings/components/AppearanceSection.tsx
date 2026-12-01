@@ -87,7 +87,7 @@ const AppearanceSection = () => {
                                         title={t(`theme.color.${id}` as Key)}
                                         aria-pressed={active}
                                         className={cn(
-                                            "flex h-9 w-9 items-center justify-center rounded-full ring-offset-2 ring-offset-background transition hover:scale-105",
+                                            "flex h-9 w-9 items-center justify-center rounded-full ring-offset-2 ring-offset-background",
                                             active && "ring-2 ring-gray-900",
                                         )}
                                         style={{ background: hex }}

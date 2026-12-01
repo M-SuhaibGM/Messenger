@@ -48,7 +48,7 @@ export default function RegisterPage() {
       <GoogleSignIn text="signup_with" />
 
       <p className="mt-6 text-sm text-gray-600">
-        {t("auth.hasAccount")} <Link href="/" className="font-semibold text-[#0866ff] hover:underline">{t("auth.loginLink")}</Link>
+        {t("auth.hasAccount")} <Link href="/" className="font-semibold text-blue-600 hover:underline">{t("auth.loginLink")}</Link>
       </p>
     </>
   )
