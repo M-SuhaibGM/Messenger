@@ -1,5 +1,5 @@
 /** A group needs at least this many people, counting the person who creates it. */
-export const MIN_GROUP_SIZE = 3
+export const MIN_GROUP_SIZE = 2
 
 /** Members you must pick besides yourself. */
 export const MIN_OTHER_MEMBERS = MIN_GROUP_SIZE - 1

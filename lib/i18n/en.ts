@@ -223,7 +223,7 @@ const en = {
   // ---- groups ----
   "groups.title": "Groups",
   "groups.pick": "Pick a group from the list, or start a new one.",
-  "groups.needThree": "Chat with several friends at once. Groups need at least 3 people, including you.",
+  "groups.needThree": "Chat with several friends at once. Groups need at least 2 people, including you.",
   "groups.create": "Create group with friends",
   "groups.createAria": "Create group",
   "groups.search": "Search groups",
