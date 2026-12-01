@@ -27,6 +27,7 @@ import { urlKind } from "@/lib/media";
 import useOutbox from "@/hooks/useOutbox";
 import MediaBubble from "./MediaBubble";
 import FileBubble from "./FileBubble";
+import VoiceBubble from "./VoiceBubble";
 import MediaViewer from "./MediaViewer";
 import EmojiPickerDialog from "./EmojiPickerDialog";
 import useT from "@/hooks/useT";
@@ -274,7 +275,7 @@ const MessageBox = ({ isLast, data, users, flash, onJump }: Props) => {
                             <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
                                 <ChatBubble
                                     variant={isOwn ? 'sent' : 'received'}
-                                    media={!!data.image && !deleted && mediaKind !== 'file'}
+                                    media={!!data.image && !deleted && mediaKind !== 'file' && mediaKind !== 'audio'}
                                     className={clsx("group/bubble", deleted && "opacity-70")}
                                 >
                                     {data.replyTo && (
@@ -303,6 +304,13 @@ const MessageBox = ({ isLast, data, users, flash, onJump }: Props) => {
                                             url={data.image}
                                             name={data.fileName ?? t('chat.document')}
                                             size={data.fileSize}
+                                            outgoing={outgoing}
+                                            onCancel={() => discardOutgoing(data.conversationId, data.id)}
+                                        />
+                                    ) : data.image && mediaKind === 'audio' ? (
+                                        <VoiceBubble
+                                            url={data.image}
+                                            duration={data.duration}
                                             outgoing={outgoing}
                                             onCancel={() => discardOutgoing(data.conversationId, data.id)}
                                         />
@@ -398,7 +406,7 @@ const MessageBox = ({ isLast, data, users, flash, onJump }: Props) => {
                 </div>
             </div>
 
-            {data.image && mediaKind && mediaKind !== 'file' && viewerOpen && (
+            {data.image && mediaKind && mediaKind !== 'file' && mediaKind !== 'audio' && viewerOpen && (
                 <MediaViewer url={data.image} kind={mediaKind} open={viewerOpen} onClose={() => setViewerOpen(false)} />
             )}
 

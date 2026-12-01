@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FieldValues, SubmitHandler, useForm } from 'react-hook-form'
 import { HiPaperAirplane } from "react-icons/hi";
-import { Check, FileText, Image as ImageIcon, Loader2, Paperclip, Pencil, Reply, X } from "lucide-react";
+import { Check, FileText, Image as ImageIcon, Loader2, Mic, Paperclip, Pencil, Reply, Trash2, X } from "lucide-react";
 import toast from "react-hot-toast";
 import useConversation from "@/hooks/useConversation"
 import useOutbox from "@/hooks/useOutbox";
@@ -11,9 +11,10 @@ import { useAuth } from "@/context/AuthContext";
 import useT from "@/hooks/useT";
 import { snippet, toPreview } from "@/lib/chat";
 import { editMessage } from "@/lib/socket";
-import { cancelUpload, sendMedia, sendText, startUpload } from "@/lib/outgoing";
+import { cancelUpload, sendMedia, sendText, sendVoice, startUpload } from "@/lib/outgoing";
 import { uploadApi } from "@/lib/api";
-import { DOC_ACCEPT, fileKind, MEDIA_ACCEPT, maxBytes } from "@/lib/media";
+import { DOC_ACCEPT, fileKind, formatDuration, MEDIA_ACCEPT, maxBytes } from "@/lib/media";
+import useVoiceRecorder from "@/hooks/useVoiceRecorder";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import MessageInput from "./MessageInput";
 import MediaPreviewDialog from "./MediaPreviewDialog";
@@ -22,8 +23,8 @@ const Form = () => {
     const t = useT();
     const { conversationId } = useConversation();
     const { user } = useAuth();
-    // One photo / video is sent at a time: the attach button waits while one is on its way.
-    const uploading = useOutbox((s) => Object.values(s.meta).some((m) => m && m.kind !== 'text' && m.status === 'sending'))
+    // One photo / video is sent at a time: the attach button waits while one is on its way (voice messages don't wait).
+    const uploading = useOutbox((s) => Object.values(s.meta).some((m) => m && m.kind !== 'text' && m.kind !== 'audio' && m.status === 'sending'))
     const target = useComposer((s) => s.targets[conversationId])
     const setTarget = useComposer((s) => s.setTarget)
     const mediaRef = useRef<HTMLInputElement>(null)
@@ -104,6 +105,15 @@ const Form = () => {
         setPicked(null)
     }
 
+    // Stopping a recording sends it straight away: the bubble appears at once and the upload starts.
+    const voice = useVoiceRecorder((file, seconds) => {
+        if (!user) return
+        const reply = target?.mode === 'reply' ? target.message : undefined
+        sendVoice(conversationId, user, file, seconds, reply)
+        if (reply) setTarget(conversationId, undefined)
+    })
+    const recording = voice.seconds !== null
+
     const isEdit = target?.mode === 'edit'
 
     return (
@@ -129,7 +139,7 @@ const Form = () => {
             <div className="flex w-full items-center gap-2 px-4 py-4 lg:gap-4">
                 <input ref={mediaRef} type="file" accept={MEDIA_ACCEPT} className="hidden" onChange={onPickFile} />
                 <input ref={docRef} type="file" accept={DOC_ACCEPT} className="hidden" onChange={onPickFile} />
-                {!isEdit && (
+                {!isEdit && !recording && (
                     <DropdownMenu onOpenChange={(open) => { if (open) { uploadApi.prefetchSign('image'); uploadApi.prefetchSign('video') } }}>
                         <DropdownMenuTrigger asChild>
                             <button type="button" disabled={uploading} aria-label={t("chat.attach")} title={uploading ? t("chat.uploadBusy") : t("chat.attach")} className="disabled:opacity-50">
@@ -144,10 +154,25 @@ const Form = () => {
                         </DropdownMenuContent>
                     </DropdownMenu>
                 )}
+                {recording && (
+                    <div className="flex w-full items-center gap-3">
+                        <button type="button" onClick={() => voice.stop(false)} aria-label={t('chat.voiceDiscard')} title={t('chat.voiceDiscard')} className="rounded-full p-2 text-gray-500 transition hover:bg-gray-100">
+                            <Trash2 size={22} />
+                        </button>
+                        <span className="flex flex-1 items-center gap-2 tabular-nums text-gray-700" role="timer">
+                            <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-red-500" aria-hidden />
+                            {formatDuration(voice.seconds ?? 0)}
+                        </span>
+                        <button type="button" onClick={() => voice.stop(true)} aria-label={t('chat.voiceSend')} title={t('chat.voiceSend')} className="rounded-full p-2 bg-sky-600 cursor-pointer hover:bg-sky-700 transition">
+                            <HiPaperAirplane size={18} className="text-white rotate-90 rtl:-rotate-90" />
+                        </button>
+                    </div>
+                )}
+                {/* Hidden (not removed) while recording, so a half-written message is still there afterwards. */}
                 <form
                     onSubmit={handleSubmit(onSubmit)}
                     onKeyDown={(e) => { if (e.key === 'Escape' && target) cancelTarget() }}
-                    className="flex items-center gap-2 lg:gap-4 w-full"
+                    className={recording ? "hidden" : "flex items-center gap-2 lg:gap-4 w-full"}
                 >
                     <MessageInput
                         id='message'
@@ -156,15 +181,23 @@ const Form = () => {
                         length={(watch('message') ?? '').length}
                         placeholder={t("chat.writeMessage")}
                     />
-                    <button
-                        className="rounded-full p-2 bg-sky-600 cursor-pointer hover:bg-sky-700 transition"
-                        type="submit"
-                        aria-label={isEdit ? t('chat.saveEdit') : undefined}
-                    >
-                        {isEdit
-                            ? <Check size={18} className="text-white" />
-                            : <HiPaperAirplane size={18} className="text-white rotate-90 rtl:-rotate-90" />}
-                    </button>
+                    {(watch('message') ?? '').length === 0 && !isEdit ? (
+                        // Nothing typed: the send button becomes a microphone (the keys keep the two buttons apart, so a tap can't submit the form).
+                        <button key="mic" type="button" onClick={voice.start} aria-label={t('chat.voiceRecord')} title={t('chat.voiceRecord')} className="rounded-full p-2 bg-sky-600 cursor-pointer hover:bg-sky-700 transition">
+                            <Mic size={18} className="text-white" />
+                        </button>
+                    ) : (
+                        <button
+                            key="send"
+                            className="rounded-full p-2 bg-sky-600 cursor-pointer hover:bg-sky-700 transition"
+                            type="submit"
+                            aria-label={isEdit ? t('chat.saveEdit') : undefined}
+                        >
+                            {isEdit
+                                ? <Check size={18} className="text-white" />
+                                : <HiPaperAirplane size={18} className="text-white rotate-90 rtl:-rotate-90" />}
+                        </button>
+                    )}
                 </form>
             </div>
             <MediaPreviewDialog file={picked} kind={pickedKind} onCancel={cancelPicked} onSend={confirmSend} />

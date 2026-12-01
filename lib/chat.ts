@@ -15,6 +15,7 @@ const KIND_LABEL = {
     image: (t: Translate) => `📷 ${t('chat.photo')}`,
     video: (t: Translate) => `🎥 ${t('chat.video')}`,
     file: (t: Translate) => `📄 ${t('chat.document')}`,
+    audio: (t: Translate) => `🎤 ${t('chat.voice')}`,
 }
 
 /** One-line text for a (possibly quoted) message: its text, "📷 Photo", or "Message deleted". */

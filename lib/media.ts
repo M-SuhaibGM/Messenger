@@ -1,11 +1,13 @@
 /** Helpers for photos and videos in chat. Media is stored on Cloudinary; a message keeps just its URL in `image`. */
 
-export type MediaKind = 'image' | 'video' | 'file'
+export type MediaKind = 'image' | 'video' | 'file' | 'audio'
 
 // Cloudinary free plan limits: images 10 MB, videos 100 MB, other files 10 MB.
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 export const MAX_VIDEO_BYTES = 100 * 1024 * 1024
 export const MAX_FILE_BYTES = 10 * 1024 * 1024
+/** Voice messages (Opus, ~3 KB/s) are far below this even at the 5 minute limit. */
+export const MAX_VOICE_SECONDS = 5 * 60
 
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 export const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime']
@@ -26,10 +28,17 @@ export const maxBytes = (kind: MediaKind) => (kind === 'video' ? MAX_VIDEO_BYTES
 export const formatBytes = (bytes: number) =>
     bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 
-const isCloudinary = (url: string) => url.startsWith('https://res.cloudinary.com/')
+/** 75 seconds -> "1:15" */
+export const formatDuration = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
 
-/** Videos live under `/video/upload/` and documents under `/raw/upload/` on Cloudinary. Everything else (including older messages) is a photo. */
-export const urlKind = (url: string): MediaKind => (url.includes('/video/upload/') ? 'video' : url.includes('/raw/upload/') ? 'file' : 'image')
+const isCloudinary =(url: string) => url.startsWith('https://res.cloudinary.com/')
+
+/**
+ * Videos live under `/video/upload/` and documents under `/raw/upload/` on Cloudinary. Voice messages are uploaded as
+ * "video" too, but into the `messenger/voice` folder. Everything else (including older messages) is a photo.
+ */
+export const urlKind = (url: string): MediaKind =>
+    url.includes('/video/upload/') ? (url.includes('/messenger/voice/') ? 'audio' : 'video') : url.includes('/raw/upload/') ? 'file' : 'image'
 
 /** Inserts a delivery transformation right after `/upload/` (no-op for non-Cloudinary URLs, e.g. a local preview). */
 const transform = (url: string, t: string) => (isCloudinary(url) ? url.replace('/upload/', `/upload/${t}/`) : url)

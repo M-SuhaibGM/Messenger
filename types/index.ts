@@ -81,6 +81,8 @@ export interface Message {
     /** Documents only (their URL is in `image`): the original name and size in bytes. */
     fileName?: string | null
     fileSize?: number | null
+    /** Voice messages only (their URL is in `image`): length in seconds. */
+    duration?: number | null
     /** Set when the text was edited. */
     editedAt: string | null
     /** Set when the sender deleted it for everyone (body and image are empty then). */
@@ -108,6 +110,7 @@ export interface Conversation {
     createdAt: string
     lastMessageAt: string
     name: string | null
+    description?: string | null
     Creater: string | null
     isGroup: boolean | null
     userIds: string[]

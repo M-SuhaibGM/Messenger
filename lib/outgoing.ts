@@ -76,13 +76,16 @@ export function sendText(conversationId: string, user: User, body: string, reply
 
 // ---------- photo / video ----------
 
+/** A recorded voice message is a File of type audio/*; `fileKind` is only for files the user picks. */
+const kindOf = (file: File): MediaKind | null => (file.type.startsWith('audio/') ? 'audio' : fileKind(file))
+
 /** Compresses a photo, then uploads the file. Returns the public URL. */
 async function upload(file: File, signal: AbortSignal, onProgress: (progress: number) => void) {
-    const kind = fileKind(file)
+    const kind = kindOf(file)
     const opts = { signal, onProgress }
     if (kind === 'file') return (await uploadApi.media(file, opts)).url
     if (kind === 'image') file = await compressImage(file)
-    return (await uploadApi.direct(file, kind === 'video' ? 'video' : 'image', opts)).url
+    return (await uploadApi.direct(file, kind === 'video' || kind === 'audio' ? kind : 'image', opts)).url
 }
 
 interface Draft { controller: AbortController; promise: Promise<string>; progress: number; onProgress?: (progress: number) => void }
@@ -100,7 +103,7 @@ export function startUpload(file: File) {
 /** The user closed the preview without sending. */
 export const cancelUpload = (file: File) => drafts.get(file)?.controller.abort()
 
-async function runMedia(conversationId: string, tempId: string, file: File, replyToId?: string) {
+async function runMedia(conversationId: string, tempId: string, file: File, replyToId?: string, duration?: number) {
     const controller = new AbortController()
     controllers.set(tempId, controller)
     store().setMeta(tempId, { status: 'sending', progress: 0, error: undefined })
@@ -118,13 +121,13 @@ async function runMedia(conversationId: string, tempId: string, file: File, repl
             uploaded.set(tempId, url)
         }
         store().setMeta(tempId, { progress: 100 })
-        const message = await sendMessage({ conversationId, image: url, ...(isFile && { fileName: file.name, fileSize: file.size }), replyToId })
+        const message = await sendMessage({ conversationId, image: url, ...(isFile && { fileName: file.name, fileSize: file.size }), duration, replyToId })
         store().resolve(conversationId, tempId, message)
         release(tempId)
     } catch (error) {
         if (controller.signal.aborted) return // cancelled by the user: discardOutgoing already cleaned up
-        const kind = fileKind(file)
-        const text = failureMessage(error, t(kind === 'file' ? 'chat.fileFailed' : kind === 'video' ? 'chat.videoFailed' : 'chat.imageFailed'))
+        const kind = kindOf(file)
+        const text = failureMessage(error, t(kind === 'file' ? 'chat.fileFailed' : kind === 'video' ? 'chat.videoFailed' : kind === 'audio' ? 'chat.voiceFailed' : 'chat.imageFailed'))
         store().fail(tempId, text)
         toast.error(text)
     } finally {
@@ -140,6 +143,15 @@ export function sendMedia(conversationId: string, user: User, file: File, kind: 
     void runMedia(conversationId, message.id, file, reply?.id)
 }
 
+/** A recorded voice message: shown at once (playable from the local recording) and uploaded straight away, with no preview step. */
+export function sendVoice(conversationId: string, user: User, file: File, duration: number, reply?: FullMessageType) {
+    const preview = URL.createObjectURL(file)
+    const message: FullMessageType = { ...base(conversationId, user, reply), body: null, image: preview, duration }
+    previews.set(message.id, preview)
+    store().addPending(conversationId, message, { status: 'sending', progress: 0, kind: 'audio', file })
+    void runMedia(conversationId, message.id, file, reply?.id, duration)
+}
+
 // ---------- retry / remove ----------
 
 export function retryOutgoing(conversationId: string, tempId: string) {
@@ -147,7 +159,7 @@ export function retryOutgoing(conversationId: string, tempId: string) {
     const meta = store().meta[tempId]
     if (!message || !meta || meta.status !== 'failed') return
     if (meta.kind === 'text') void runText(conversationId, tempId, message.body ?? '', message.replyToId ?? undefined)
-    else if (meta.file) void runMedia(conversationId, tempId, meta.file, message.replyToId ?? undefined)
+    else if (meta.file) void runMedia(conversationId, tempId, meta.file, message.replyToId ?? undefined, message.duration ?? undefined)
 }
 
 /** Cancels a running upload or removes a failed message from the chat. */

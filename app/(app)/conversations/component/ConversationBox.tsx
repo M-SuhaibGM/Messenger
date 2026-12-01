@@ -55,7 +55,7 @@ const ConversationBox = ({ data, selected }: Props) => {
         }
         if (lastMessage?.image) {
             const kind = urlKind(lastMessage.image)
-            return kind === 'video' ? t('conv.sentVideo') : kind === 'file' ? t('conv.sentFile') : t('conv.sentImage')
+            return kind === 'video' ? t('conv.sentVideo') : kind === 'file' ? t('conv.sentFile') : kind === 'audio' ? t('conv.sentVoice') : t('conv.sentImage')
         }
         if (lastMessage?.body) {
             // In a group, say who wrote it; in a 1:1 chat prefix only my own messages.

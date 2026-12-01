@@ -7,6 +7,7 @@ import useConversation from "@/hooks/useConversation"
 import { getPrefs } from "@/lib/prefs"
 import { t } from "@/lib/i18n"
 import { getSocket } from "@/lib/socket"
+import { urlKind } from "@/lib/media"
 import { getPermission, hasActivePush, refreshPushState, showNotification, syncPushSubscription } from "@/lib/notifications"
 import { playTone, unlockAudio } from "@/lib/sound"
 import type { FullMessageType } from "@/types/index"
@@ -80,7 +81,7 @@ const MessageAlerts = () => {
             const conversation = listRef.current.find((c) => c.id === message.conversationId)
             const sender = message.sender?.name || t("notify.someone")
             const group = !!conversation?.isGroup
-            const text = message.body?.trim() || t("notify.photo")
+            const text = message.body?.trim() || (message.image && urlKind(message.image) === "audio" ? t("notify.voice") : t("notify.photo"))
             void showNotification(
                 group ? conversation?.name || t("notify.group") : sender,
                 prefs.preview ? (group ? `${sender}: ${text}` : text) : t("notify.newMessage"),

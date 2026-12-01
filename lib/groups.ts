@@ -5,3 +5,5 @@ export const MIN_GROUP_SIZE = 2
 export const MIN_OTHER_MEMBERS = MIN_GROUP_SIZE - 1
 
 export const MAX_GROUP_NAME = 50
+
+export const MAX_GROUP_DESCRIPTION = 200

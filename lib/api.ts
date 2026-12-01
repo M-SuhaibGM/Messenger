@@ -141,7 +141,7 @@ export const conversationsApi = {
     list: () => data(http.get<FullConversationType[]>('/conversations')),
     get: (id: string) => data(http.get<FullConversationType>(`/conversations/${id}`)),
     createDirect: (userId: string) => data(http.post<FullConversationType>('/conversations', { userId })),
-    createGroup: (body: { name: string; members: string[] }) =>
+    createGroup: (body: { name: string; description?: string; members: string[] }) =>
         data(http.post<FullConversationType>('/conversations', { isGroup: true, ...body })),
     clear: (id: string) => data(http.delete<{ ok: true }>(`/conversations/${id}/messages`)),
     messages: (id: string, params?: { before?: string; limit?: number }) =>
@@ -150,14 +150,15 @@ export const conversationsApi = {
 
 type UploadSign = { cloudName: string; apiKey: string } & Record<string, string | number | boolean>
 const SIGN_TTL = 10 * 60_000 // Cloudinary accepts a signature for an hour; stay well inside that
-const signs: Partial<Record<'image' | 'video', { at: number; sign: Promise<UploadSign> }>> = {}
+type UploadKind = 'image' | 'video' | 'audio'
+const signs: Partial<Record<UploadKind, { at: number; sign: Promise<UploadSign> }>> = {}
 
-const cachedSign = (kind: 'image' | 'video') => {
+const cachedSign = (kind: UploadKind) => {
     const hit = signs[kind]
     return hit && Date.now() - hit.at < SIGN_TTL ? hit.sign : undefined
 }
 
-const fetchSign = (kind: 'image' | 'video') => {
+const fetchSign = (kind: UploadKind) => {
     const sign = http.get<UploadSign>('/upload/sign', { params: { kind } }).then((res) => res.data)
     signs[kind] = { at: Date.now(), sign }
     sign.catch(() => { if (signs[kind]?.sign === sign) delete signs[kind] })
@@ -165,7 +166,7 @@ const fetchSign = (kind: 'image' | 'video') => {
 }
 
 /** POSTs the file with every signed field to Cloudinary. A rejection carries Cloudinary's HTTP `status`. */
-const postToCloudinary = (sign: UploadSign, file: File, kind: 'image' | 'video', opts: { onProgress?: (percent: number) => void; signal?: AbortSignal }) => {
+const postToCloudinary = (sign: UploadSign, file: File, kind: UploadKind, opts: { onProgress?: (percent: number) => void; signal?: AbortSignal }) => {
     const { cloudName, apiKey, ...fields } = sign
     const form = new FormData()
     form.append('file', file)
@@ -174,7 +175,8 @@ const postToCloudinary = (sign: UploadSign, file: File, kind: 'image' | 'video',
     return new Promise<{ url: string }>((resolve, reject) => {
         if (opts.signal?.aborted) return reject(new DOMException('Aborted', 'AbortError'))
         const xhr = new XMLHttpRequest()
-        xhr.open('POST', `https://api.cloudinary.com/v1_1/${cloudName}/${kind}/upload`)
+        // Cloudinary stores audio as a "video" resource.
+        xhr.open('POST', `https://api.cloudinary.com/v1_1/${cloudName}/${kind === 'audio' ? 'video' : kind}/upload`)
         xhr.timeout = 5 * 60_000
         let last = -1
         xhr.upload.onprogress = (e) => {
@@ -206,13 +208,13 @@ export const uploadApi = {
         return res.data.url
     },
     /** Fetches the upload signature for a kind ahead of time (e.g. when the attach menu opens), so the upload doesn't wait for it. */
-    prefetchSign: (kind: 'image' | 'video') => void (cachedSign(kind) ?? fetchSign(kind)).catch(() => {}),
+    prefetchSign: (kind: UploadKind) => void (cachedSign(kind) ?? fetchSign(kind)).catch(() => {}),
     /**
      * Uploads a chat photo or video straight to Cloudinary with parameters signed by the backend
      * (the file never passes through our server). Reports progress (0-100). Pass an AbortSignal to cancel.
      * The signature is reused for 10 minutes; if Cloudinary rejects a reused one, a fresh one is fetched and the upload retried once.
      */
-    direct: async (file: File, kind: 'image' | 'video', opts: { onProgress?: (percent: number) => void; signal?: AbortSignal } = {}) => {
+    direct: async (file: File, kind: UploadKind, opts: { onProgress?: (percent: number) => void; signal?: AbortSignal } = {}) => {
         const cached = cachedSign(kind)
         try {
             return await postToCloudinary(await (cached ?? fetchSign(kind)), file, kind, opts)
