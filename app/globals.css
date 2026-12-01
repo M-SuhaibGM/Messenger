@@ -182,3 +182,12 @@ body,
 }
 html[lang="ur"] body { font-family: "Latin Sans", "Noto Naskh Arabic", "Noto Naskh Arabic UI", "Segoe UI", Tahoma, "Geeza Pro", sans-serif; line-height: 1.7; }
 [dir="rtl"] .rtl-flip { transform: scaleX(-1); }
+
+/* Chat wallpaper: doodle icons drawn with the theme's grey, so it follows light / dark mode. */
+.chat-doodle {
+  background-color: rgb(var(--gray-500));
+  opacity: 0.1;
+  -webkit-mask: url(/chat-bg.svg) center / 400px 400px repeat;
+  mask: url(/chat-bg.svg) center / 400px 400px repeat;
+}
+.dark .chat-doodle { opacity: 0.07; }

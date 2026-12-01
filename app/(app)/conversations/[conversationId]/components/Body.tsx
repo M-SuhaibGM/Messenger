@@ -207,7 +207,8 @@ const Body = ({ users, initialMessages, initialHasMore }: Props) => {
 
   return (
     <div className="relative flex-1 min-h-0">
-    <div className="h-full overflow-y-auto" onScroll={onScroll}>
+    <div aria-hidden className="chat-doodle pointer-events-none absolute inset-0" />
+    <div className="relative h-full overflow-y-auto" onScroll={onScroll}>
       {hasMore && (
         <div className="flex justify-center pt-4">
           <button

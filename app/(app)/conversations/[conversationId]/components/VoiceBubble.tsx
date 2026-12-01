@@ -1,5 +1,5 @@
 "use client"
-import { memo, useRef, useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import { AlertCircle, Loader2, Pause, Play, X } from "lucide-react";
 import useT from "@/hooks/useT";
 import type { OutgoingMeta } from "@/hooks/useOutbox";
@@ -14,6 +14,18 @@ interface Props {
     onCancel: () => void;
 }
 
+const BARS = 34;
+
+/** We don't have the real amplitudes, so draw a stable pseudo-random waveform from the URL. */
+const waveform = (seed: string) => {
+    let h = 0;
+    for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+    return Array.from({ length: BARS }, () => {
+        h = (h * 1664525 + 1013904223) >>> 0;
+        return 20 + (h % 80);
+    });
+};
+
 /** A voice message inside a chat bubble: play / pause, progress and length. While it is being sent it plays from the local recording. */
 const VoiceBubble = ({ url, duration, outgoing, onCancel }: Props) => {
     const t = useT();
@@ -24,6 +36,17 @@ const VoiceBubble = ({ url, duration, outgoing, onCancel }: Props) => {
     const failed = outgoing?.status === "failed";
     const uploading = sending && outgoing.progress < 100;
     const total = duration ?? 0;
+    const bars = useMemo(() => waveform(url), [url]);
+    const progress = total ? Math.min(1, time / total) : 0;
+
+    const seek = (e: React.MouseEvent<HTMLDivElement>) => {
+        const el = audio.current;
+        if (!el || !total) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        const ratio = (e.clientX - rect.left) / rect.width;
+        el.currentTime = Math.max(0, Math.min(1, e.currentTarget.dir === "rtl" ? 1 - ratio : ratio)) * total;
+        setTime(el.currentTime);
+    };
 
     const toggle = () => {
         const el = audio.current;
@@ -33,7 +56,7 @@ const VoiceBubble = ({ url, duration, outgoing, onCancel }: Props) => {
     };
 
     return (
-        <div className="flex w-56 items-center gap-3 p-1.5 sm:w-64">
+        <div className="flex w-60 items-center gap-3 p-1.5 sm:w-72">
             <button
                 type="button"
                 onClick={toggle}
@@ -43,8 +66,19 @@ const VoiceBubble = ({ url, duration, outgoing, onCancel }: Props) => {
                 {playing ? <Pause className="h-5 w-5" aria-hidden /> : <Play className="h-5 w-5 rtl-flip" aria-hidden />}
             </button>
             <div className="min-w-0 flex-1">
-                <div className="h-1.5 overflow-hidden rounded-full bg-black/15">
-                    <div className="h-full rounded-full bg-current" style={{ width: `${total ? Math.min(100, (time / total) * 100) : 0}%` }} />
+                <div onClick={seek} className="relative flex h-7 cursor-pointer items-center gap-[2px]">
+                    {bars.map((height, i) => (
+                        <span
+                            key={i}
+                            className={`min-w-0 max-w-[3px] flex-1 rounded-full bg-current ${i / BARS < progress ? "opacity-100" : "opacity-40"}`}
+                            style={{ height: `${height}%` }}
+                        />
+                    ))}
+                    <span
+                        aria-hidden
+                        className="pointer-events-none absolute top-1/2 h-3 w-3 -translate-y-1/2 rounded-full bg-sky-300 shadow"
+                        style={{ insetInlineStart: `calc(${progress * 100}% - ${progress * 12}px)` }}
+                    />
                 </div>
                 <span className="mt-1 block text-xs tabular-nums opacity-70">
                     {formatDuration(playing || time ? time : total)}
