@@ -1,6 +1,5 @@
 "use client"
-import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
+import { useState } from "react"
 import Link from "next/link"
 import { useForm } from "react-hook-form"
 import toast from "react-hot-toast"
@@ -18,13 +17,8 @@ export default function RegisterPage() {
   const t = useT()
   const rules = makeRules(t)
   const [loading, setLoading] = useState(false)
-  const router = useRouter()
-  const { status, register: signUp } = useAuth()
+  const { register: signUp } = useAuth()
   const { register, handleSubmit, getValues, formState: { errors } } = useForm<RegisterForm>({ mode: "onTouched" })
-
-  useEffect(() => {
-    if (status === "authenticated") router.replace("/users")
-  }, [status, router])
 
   const onSubmit = async ({ name, email, password }: RegisterForm) => {
     setLoading(true)

@@ -1,6 +1,9 @@
 "use client"
-import { ReactNode } from "react"
-import { usePathname } from "next/navigation"
+import { ReactNode, useTransition } from "react"
+import { usePathname, useRouter } from "next/navigation"
+import { useAuth } from "@/context/AuthContext"
+import { Skeleton } from "@/components/ui/skeleton"
+import PrimaryButton from "@/components/ui/PrimaryButton"
 import { AuthHero, Logo } from "@/components/ui/AuthLayout"
 import AuthTitle from "@/components/ui/AuthTitle"
 import useT from "@/hooks/useT"
@@ -11,6 +14,10 @@ import useT from "@/hooks/useT"
  * instead of the page reloading. The URL still changes, so each form keeps its own link.
  */
 export default function AuthShell({ children }: { children: ReactNode }) {
+  const { status } = useAuth()
+  const router = useRouter()
+  const [opening, startTransition] = useTransition()
+  const signedIn = status === "authenticated"
   const isRegister = usePathname() === "/register"
   const t = useT()
 
@@ -23,14 +30,27 @@ export default function AuthShell({ children }: { children: ReactNode }) {
         <section className={`w-full ${slide} ${isRegister ? "lg:translate-x-[calc(100%+2.5rem)] lg:rtl:-translate-x-[calc(100%+2.5rem)]" : ""}`}>
           <div className="mx-auto w-full max-w-[420px] lg:mx-0">
           <Logo />
-          <div key={isRegister ? "register" : "login"} className="animate-auth-in">
+          <div key={isRegister && !signedIn ? "register" : "login"} className="animate-auth-in">
             <h1 className="mt-6 text-4xl font-extrabold leading-tight tracking-tight text-gray-900 sm:text-5xl">
-              <AuthTitle id={isRegister ? "register" : "login"} />
+              <AuthTitle id={isRegister && !signedIn ? "register" : "login"} />
             </h1>
             <p className="mt-4 text-base text-gray-600">
-              {t(isRegister ? "auth.register.sub" : "auth.login.sub")}
+              {t(signedIn ? "auth.signedInSub" : isRegister ? "auth.register.sub" : "auth.login.sub")}
             </p>
-            <div className="mt-8">{children}</div>
+            <div className="mt-8">
+              {status === "loading" ? (
+                <div role="status" aria-busy="true" className="flex flex-col gap-4">
+                  <span className="sr-only">{t("common.loading")}</span>
+                  <Skeleton className="h-12 w-full rounded-xl" />
+                  <Skeleton className="h-12 w-full rounded-xl" />
+                  <Skeleton className="h-12 w-40 rounded-full" />
+                </div>
+              ) : signedIn ? (
+                <PrimaryButton type="button" loading={opening} onClick={() => startTransition(() => router.push("/users"))} className="!w-auto px-10">
+                  {t("auth.goToChat")}
+                </PrimaryButton>
+              ) : children}
+            </div>
           </div>
           </div>
         </section>
