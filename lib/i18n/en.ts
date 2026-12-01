@@ -117,6 +117,7 @@ const en = {
   "chat.youObject": "you",
   "chat.loadOlder": "Load older messages",
   "chat.loadOlderFailed": "Could not load older messages",
+  "chat.scrollToLatest": "Scroll to latest message",
   "chat.seenBy": "Seen by {names}",
   "chat.writeMessage": "Write a message",
   "chat.attach": "Attach",

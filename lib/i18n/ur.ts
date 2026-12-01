@@ -119,6 +119,7 @@ const ur: Record<Key, string> = {
   "chat.youObject": "آپ",
   "chat.loadOlder": "پرانے پیغامات لوڈ کریں",
   "chat.loadOlderFailed": "پرانے پیغامات لوڈ نہیں ہو سکے",
+  "chat.scrollToLatest": "تازہ ترین پیغام پر جائیں",
   "chat.seenBy": "{names} نے دیکھا",
   "chat.writeMessage": "پیغام لکھیں",
   "chat.attach": "منسلک کریں",

@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
+import { ChevronDown } from "lucide-react";
 import useConversation from "@/hooks/useConversation";
 import useT from "@/hooks/useT";
 import useOutbox from "@/hooks/useOutbox";
@@ -43,15 +44,32 @@ const Body = ({ users, initialMessages, initialHasMore }: Props) => {
   const confirmed = useOutbox((s) => s.confirmed[conversationId]) ?? EMPTY;
   const allMessages = useMemo(() => {
     const ids = new Set(messages.map((m) => m.id));
-    return [...messages, ...confirmed.filter((m) => !ids.has(m.id)), ...pending];
+    // Sorted so an acknowledged message whose echo was missed can't show up below newer ones.
+    const sent = [...messages, ...confirmed.filter((m) => !ids.has(m.id))].sort((x, y) => +new Date(x.createdAt) - +new Date(y.createdAt));
+    return [...sent, ...pending];
   }, [messages, confirmed, pending]);
+
+  const atBottomRef = useRef(true);
+  const [atBottom, setAtBottom] = useState(true);
+  const scheduleSeenRef = useRef<() => void>();
+
+  const onScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    const near = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+    if (near && !atBottomRef.current) scheduleSeenRef.current?.(); // back at the latest messages: they are seen now
+    atBottomRef.current = near;
+    setAtBottom(near);
+  };
 
   useEffect(() => {
     if (skipScrollRef.current) {
       skipScrollRef.current = false; // we just prepended older messages: stay where we are
       return;
     }
-    bottomRef.current?.scrollIntoView();
+    // Only follow new messages when already at the bottom or when I sent it.
+    const last = allMessages[allMessages.length - 1];
+    if (atBottomRef.current || last?.senderId === myIdRef.current) bottomRef.current?.scrollIntoView();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allMessages.length])
 
   useEffect(() => {
@@ -62,12 +80,13 @@ const Body = ({ users, initialMessages, initialHasMore }: Props) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const sendSeen = () => {
       clearTimeout(timer);
-      if (document.visibilityState === "visible") markSeen(conversationId);
+      if (document.visibilityState === "visible" && atBottomRef.current) markSeen(conversationId);
     };
     const scheduleSeen = () => {
       clearTimeout(timer);
       timer = setTimeout(sendSeen, 400);
     };
+    scheduleSeenRef.current = scheduleSeen;
     const visibilityHandler = () => {
       if (document.visibilityState === "visible") sendSeen();
     };
@@ -187,7 +206,8 @@ const Body = ({ users, initialMessages, initialHasMore }: Props) => {
   }
 
   return (
-    <div className="flex-1 overflow-y-auto">
+    <div className="relative flex-1 min-h-0">
+    <div className="h-full overflow-y-auto" onScroll={onScroll}>
       {hasMore && (
         <div className="flex justify-center pt-4">
           <button
@@ -203,6 +223,16 @@ const Body = ({ users, initialMessages, initialHasMore }: Props) => {
         <MessageBox isLast={i === allMessages.length - 1} key={message.id} data={message} users={users} flash={flashId === message.id} onJump={jumpTo} />
       ))}
       <div ref={bottomRef} className="p-4" />
+    </div>
+    {!atBottom && (
+      <button
+        onClick={() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' })}
+        aria-label={t("chat.scrollToLatest")}
+        className="absolute bottom-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-white text-gray-700 shadow-lg ring-1 ring-black/10 hover:bg-gray-100 dark:bg-neutral-800 dark:text-gray-100 dark:ring-white/10 dark:hover:bg-neutral-700"
+      >
+        <ChevronDown className="h-5 w-5" />
+      </button>
+    )}
     </div>
   )
 }
