@@ -1,7 +1,7 @@
 import axios, { AxiosError, AxiosRequestConfig } from 'axios'
 import { tokenStore } from './tokenStore'
 import { t } from './i18n'
-import type { AuthResponse, Contact, FullConversationType, FullMessageType, Invite, InviteLists, InviteTarget, User, UserSearchResult } from '@/types/index'
+import type { AuthResponse, Contact, FullConversationType, FullMessageType, GroupUpdate, Invite, InviteLists, InviteTarget, User, UserSearchResult } from '@/types/index'
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000').replace(/\/$/, '')
 
@@ -141,8 +141,15 @@ export const conversationsApi = {
     list: () => data(http.get<FullConversationType[]>('/conversations')),
     get: (id: string) => data(http.get<FullConversationType>(`/conversations/${id}`)),
     createDirect: (userId: string) => data(http.post<FullConversationType>('/conversations', { userId })),
-    createGroup: (body: { name: string; description?: string; members: string[] }) =>
+    createGroup: (body: { name: string; description?: string; image?: string; members: string[] }) =>
         data(http.post<FullConversationType>('/conversations', { isGroup: true, ...body })),
+    /** Group admin: change the name, description or photo (`image: null` removes it). */
+    updateGroup: (id: string, body: { name?: string; description?: string; image?: string | null }) =>
+        data(http.patch<GroupUpdate>(`/conversations/${id}`, body)),
+    /** Group admin: add people from my invite list. */
+    addMembers: (id: string, members: string[]) => data(http.post<GroupUpdate>(`/conversations/${id}/members`, { members })),
+    search: (id: string, q: string) =>
+        data(http.get<{ id: string; body: string; createdAt: string; senderId: string }[]>(`/conversations/${id}/search`, { params: { q } })),
     clear: (id: string) => data(http.delete<{ ok: true }>(`/conversations/${id}/messages`)),
     messages: (id: string, params?: { before?: string; limit?: number }) =>
         data(http.get<{ messages: FullMessageType[]; hasMore: boolean }>(`/conversations/${id}/messages`, { params })),

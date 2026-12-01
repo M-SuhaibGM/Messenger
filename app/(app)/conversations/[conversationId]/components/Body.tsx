@@ -5,6 +5,7 @@ import { ChevronDown } from "lucide-react";
 import useConversation from "@/hooks/useConversation";
 import useT from "@/hooks/useT";
 import useOutbox from "@/hooks/useOutbox";
+import useJump from "@/hooks/useJump";
 import { useAuth } from "@/context/AuthContext";
 import { conversationsApi, getErrorMessage } from "@/lib/api";
 import { getSocket, markSeen } from "@/lib/socket";
@@ -204,6 +205,15 @@ const Body = ({ users, initialMessages, initialHasMore }: Props) => {
       toast.error(getErrorMessage(error, t('chat.loadOlderFailed')));
     }
   }
+
+  // A search result was picked in the group drawer.
+  const jumpTarget = useJump((s) => s.target);
+  useEffect(() => {
+    if (!jumpTarget) return;
+    useJump.getState().jumpTo(null);
+    jumpTo(jumpTarget);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jumpTarget]);
 
   return (
     <div className="relative flex-1 min-h-0">

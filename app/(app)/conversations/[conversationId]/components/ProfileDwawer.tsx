@@ -22,7 +22,7 @@ import { Eraser, Loader2, User as UserIcon } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import AvatarGroup from "../../component/AvatarGroup"
+import GroupInfo from "./GroupInfo"
 import useActiveList from "@/hooks/useActiveList"
 
 
@@ -52,15 +52,8 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
     }, [data.name, otherUser.name])
 
     const statusText = useMemo(() => {
-        if (data.isGroup) {
-            return t('chat.members', { n: data.users.length })
-        }
         return isActive ? t('chat.active') : t('chat.offline');
-    }, [data, isActive, t])
-
-    const joinedDate = useMemo(() => {
-        return formatDate(data.createdAt, 'PP')
-    }, [data.createdAt])
+    }, [isActive, t])
 
     const onClear = () => {
         setloading(true)
@@ -106,6 +99,7 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
                                     leaveTo="translate-x-full rtl:-translate-x-full"
                                 >
                                     <Dialog.Panel className="pointer-events-auto w-screen max-w-md">
+                                        {data.isGroup ? <GroupInfo data={data} isClose={isClose} onClear={() => setConfirm(true)} /> : (
                                         <div className="flex h-full flex-col overflow-y-scroll bg-white py-6 shadow-xl">
                                             <div className="px-4 sm:px-6">
                                                 <div className="flex items-start justify-end">
@@ -124,11 +118,9 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
                                             <div className="relative mt-6 flex-1 px-4 sm:px-6">
                                                 <div className="flex flex-col items-center">
                                                     <div className="mb-2">
-                                                        {data.isGroup ? (<AvatarGroup users={data.users} />) : (
-                                                            <Avatar className="h-28 w-28">
-                                                                <AvatarImage src={otherUser.image ?? "/user.png"} alt={t("drawer.photo")} className="object-cover" />
-                                                            </Avatar>
-                                                        )}
+                                                        <Avatar className="h-28 w-28">
+                                                            <AvatarImage src={otherUser.image ?? "/user.png"} alt={t("drawer.photo")} className="object-cover" />
+                                                        </Avatar>
                                                     </div>
                                                     <div>{title}</div>
                                                     <div className="text-sm text-gray-500">
@@ -153,34 +145,6 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
                                                 </div>
                                                 <div className="w-full pt-5">
                                                     <dl className="space-y-8 px-4 sm:space-y-6 sm:px-6">
-                                                        {data.isGroup && (
-                                                            <>
-                                                                <div className="sm:grid sm:grid-cols-3 sm:gap-4">
-                                                                    <dt className="text-sm font-medium text-gray-500">
-                                                                        {t("drawer.members")}
-                                                                    </dt>
-                                                                    <dd className="mt-1 text-sm text-gray-900 sm:col-span-2">
-                                                                        {data.users.map((user) => user.name).join(" ,  ")}
-                                                                    </dd>
-                                                                </div>
-                                                                <div className="sm:grid sm:grid-cols-3 sm:gap-4">
-                                                                    <dt className="text-sm font-medium text-gray-500">
-                                                                        {t("drawer.email")}
-                                                                    </dt>
-                                                                    <dd className="mt-1 text-sm text-gray-900 sm:col-span-2">
-                                                                        {data.users.map((user) => user.email).join(" ,  ")}
-                                                                    </dd>
-                                                                </div>
-                                                                <div className="sm:grid sm:grid-cols-3 sm:gap-4">
-                                                                    <dt className="text-sm font-medium text-gray-500">
-                                                                        {t("drawer.createdBy")}
-                                                                    </dt>
-                                                                    <dd className="mt-1 text-sm text-gray-900 sm:col-span-2">
-                                                                        {data.Creater}<div className="text-xs font-light text-gray-500"> {joinedDate}</div>
-                                                                    </dd>
-                                                                </div>
-                                                            </>
-                                                        )}
                                                         {!data.isGroup && (
                                                             <>
                                                                 <div className="sm:grid sm:grid-cols-3 sm:gap-4">
@@ -246,6 +210,7 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
                                                 </div>
                                             </div>
                                         </div>
+                                        )}
                                     </Dialog.Panel>
                                 </Transition.Child>
                             </div>

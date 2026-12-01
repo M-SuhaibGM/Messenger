@@ -1,18 +1,20 @@
 "use client"
-import { FormEvent, useMemo, useState } from "react"
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import clsx from "clsx"
 import toast from "react-hot-toast"
-import { Check, Loader2, Search, X } from "lucide-react"
+import { Camera, Check, Loader2, Search, X } from "lucide-react"
 import { HiChevronLeft } from "react-icons/hi"
 import Avataar from "@/components/ui/Avataar"
 import { Input } from "@/components/ui/input"
 import { useContacts } from "@/context/ContactsContext"
 import { useConversations } from "@/context/ConversationsContext"
 import useT from "@/hooks/useT"
-import { conversationsApi, getErrorMessage } from "@/lib/api"
+import { conversationsApi, getErrorMessage, uploadApi } from "@/lib/api"
 import { MAX_GROUP_DESCRIPTION, MAX_GROUP_NAME, MIN_GROUP_SIZE, MIN_OTHER_MEMBERS } from "@/lib/groups"
+
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024 // same limit as profile photos
 
 /** Create a group from people in my invite list (accepted invites). Needs MIN_GROUP_SIZE people including me. */
 const Page = () => {
@@ -26,6 +28,19 @@ const Page = () => {
     const [query, setQuery] = useState("")
     const [selectedIds, setSelectedIds] = useState<string[]>([])
     const [submitting, setSubmitting] = useState(false)
+    const [photo, setPhoto] = useState<File | null>(null) // optional group photo, uploaded when the group is created
+    const photoInput = useRef<HTMLInputElement>(null)
+    const photoUrl = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo])
+    useEffect(() => () => { if (photoUrl) URL.revokeObjectURL(photoUrl) }, [photoUrl])
+
+    const onPickPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const picked = e.target.files?.[0]
+        e.target.value = ""
+        if (!picked) return
+        if (!picked.type.startsWith("image/")) return void toast.error(t("common.chooseImage"))
+        if (picked.size > MAX_PHOTO_BYTES) return void toast.error(t("common.imageTooLarge"))
+        setPhoto(picked)
+    }
 
     const selected = useMemo(
         () => selectedIds.map((id) => contacts.find((c) => c.id === id)).filter((c) => !!c),
@@ -60,7 +75,8 @@ const Page = () => {
         if (step !== "details" || !canCreate) return
         setSubmitting(true)
         try {
-            const group = await conversationsApi.createGroup({ name: name.trim(), description: description.trim() || undefined, members: selected.map((c) => c.id) })
+            const image = photo ? await uploadApi.image(photo) : undefined
+            const group = await conversationsApi.createGroup({ name: name.trim(), description: description.trim() || undefined, image, members: selected.map((c) => c.id) })
             addConversation(group)
             toast.success(t("groups.created", { name: group.name ?? name.trim() }))
             router.push(`/groups/${group.id}`)
@@ -177,6 +193,23 @@ const Page = () => {
                                 </>
                             ) : (
                                 <>
+                                    <div className="flex flex-col items-center gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => photoInput.current?.click()}
+                                            aria-label={t("groups.photo")}
+                                            className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-gray-100 text-gray-500 transition hover:bg-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600"
+                                        >
+                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                            {photoUrl ? <img src={photoUrl} alt="" className="h-full w-full object-cover" /> : <Camera className="h-8 w-8" />}
+                                        </button>
+                                        <input ref={photoInput} type="file" accept="image/*" hidden onChange={onPickPhoto} />
+                                        {photo ? (
+                                            <button type="button" onClick={() => setPhoto(null)} className="text-sm text-sky-600 hover:text-sky-700">{t("groups.photoRemove")}</button>
+                                        ) : (
+                                            <p className="text-sm text-gray-500">{t("groups.photoAdd")}</p>
+                                        )}
+                                    </div>
                                     <div>
                                         <label htmlFor="group-name" className="mb-1.5 block text-sm font-medium text-gray-700">{t("groups.name")}</label>
                                         <Input

@@ -111,7 +111,11 @@ export interface Conversation {
     lastMessageAt: string
     name: string | null
     description?: string | null
+    /** Group photo. Null / missing: show a collage of the first members. */
+    image?: string | null
     Creater: string | null
+    /** The group admin. Missing on older groups: the admin is the member named `Creater` (see `isGroupAdmin`). */
+    creatorId?: string | null
     isGroup: boolean | null
     userIds: string[]
     /** Null / missing when nobody reacted yet or the reaction was removed. */
@@ -125,6 +129,9 @@ export type FullConversationType = Conversation & {
     users: User[],
     messages: FullMessageType[],
 }
+
+/** `conversation:update`: what changed in a group (merged into the conversation everywhere). */
+export type GroupUpdate = Pick<Conversation, 'id' | 'name' | 'description' | 'image'> & { users: User[] }
 
 export interface AuthResponse {
     user: User

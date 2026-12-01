@@ -59,7 +59,7 @@ const Header = ({ conversation, user: CurrentUser }: HeaderProps) => {
                         title={t('chat.openProfile')}
                         className="flex min-w-0 items-center gap-3 rounded-lg text-start transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600"
                     >
-                        {conversation.isGroup ? (<AvatarGroup users={conversation.users} />) : (<Avataar user={otherUser} />)}
+                        {conversation.isGroup ? (<AvatarGroup users={conversation.users} image={conversation.image} />) : (<Avataar user={otherUser} />)}
 
                         <div className="flex min-w-0 flex-col">
                             <div className="truncate">

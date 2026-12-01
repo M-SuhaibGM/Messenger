@@ -5,7 +5,7 @@ import useConversation from "@/hooks/useConversation"
 import { getSocket } from "@/lib/socket"
 import { useAuth } from "@/context/AuthContext"
 import { isUnread } from "@/lib/chat"
-import type { FullConversationType, FullMessageType, ReactionActivity } from "@/types/index"
+import type { FullConversationType, FullMessageType, GroupUpdate, ReactionActivity } from "@/types/index"
 
 interface ConversationsContextValue {
     /** One-to-one chats, newest activity first. */
@@ -96,7 +96,12 @@ export const ConversationsProvider = ({ initialItems, children }: { initialItems
         const clearHandler = ({ id }: { id: string }) => {
             setItems((current) => current.map((c) => (c.id === id ? { ...c, messages: [], lastReaction: null } : c)))
         }
+        // A group changed (name, photo, description, members): merge it into the stored conversation.
+        const groupHandler = ({ id, ...changes }: GroupUpdate) => {
+            setItems((current) => current.map((c) => (c.id === id ? { ...c, ...changes } : c)))
+        }
         socket.on("conversation:new", newHandler)
+        socket.on("conversation:update", groupHandler)
         socket.on("message:new", messageHandler)
         socket.on("message:update", updateHandler)
         socket.on("message:seen", seenHandler)
@@ -106,6 +111,7 @@ export const ConversationsProvider = ({ initialItems, children }: { initialItems
 
         return () => {
             socket.off("conversation:new", newHandler)
+            socket.off("conversation:update", groupHandler)
             socket.off("message:new", messageHandler)
             socket.off("message:update", updateHandler)
             socket.off("message:seen", seenHandler)

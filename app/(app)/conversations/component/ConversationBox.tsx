@@ -72,7 +72,7 @@ const ConversationBox = ({ data, selected }: Props) => {
         <div className={clsx("w-full relative flex items-center gap-3 hover:bg-neutral-100 rounded-lg transition cursor-pointer p-3", selected ? "bg-neutral-100" : "bg-white")} onClick={handleClick}>
             {/* The picture opens the profile popup; the rest of the row opens the chat. */}
             <div role="button" tabIndex={0} aria-label={t('chat.openProfile')} className="shrink-0" onClick={(e) => { e.stopPropagation(); setOpenPopup(true) }} onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); setOpenPopup(true) } }}>
-                {data.isGroup ? (<AvatarGroup users={data.users} />) : (<Avataar user={otherUser} />)}
+                {data.isGroup ? (<AvatarGroup users={data.users} image={data.image} />) : (<Avataar user={otherUser} />)}
             </div>
 
             <div className="min-w-0 flex-1">
