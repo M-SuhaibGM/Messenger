@@ -34,7 +34,7 @@ interface Props {
     isOpen: boolean
 }
 
-const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
+const ProfileDrawer = ({ data, isClose, isOpen }: Props) => {
     const t = useT()
     const [loading, setloading] = useState(false)
     const [confirm, setConfirm] = useState(false)
@@ -42,7 +42,7 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
     const { conversationId } = useConversation()
     const { members } = useActiveList()
     const isActive = !!otherUser?.id && members.includes(otherUser.id);
-   
+
     const joinedData = useMemo(() => {
         return formatDate(otherUser.createdAt, 'PP')
     }, [otherUser.createdAt])
@@ -98,118 +98,147 @@ const ProfileDrawer =  ({ data, isClose, isOpen }: Props) => {
                                     leaveFrom="translate-x-0"
                                     leaveTo="translate-x-full rtl:-translate-x-full"
                                 >
+                                  // Panel background + text
                                     <Dialog.Panel className="pointer-events-auto w-screen max-w-md">
-                                        {data.isGroup ? <GroupInfo data={data} isClose={isClose} onClear={() => setConfirm(true)} /> : (
-                                        <div className="flex h-full flex-col overflow-y-scroll bg-white py-6 shadow-xl">
-                                            <div className="px-4 sm:px-6">
-                                                <div className="flex items-start justify-end">
-                                                    <div className="ms-3 flex h-7 items-center">
+                                        {data.isGroup ? (
+                                            <GroupInfo data={data} isClose={isClose} onClear={() => setConfirm(true)} />
+                                        ) : (
+                                            <div className="flex h-full flex-col overflow-y-scroll bg-background text-foreground py-6 shadow-xl">
+                                                <div className="px-4 sm:px-6">
+                                                    <div className="flex items-start justify-end">
+                                                        <div className="ms-3 flex h-7 items-center">
+                                                            <button
+                                                                type="button"
+                                                                onClick={isClose}
+                                                                className="rounded-md bg-background text-muted-foreground hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                                                            >
+                                                                <span className="sr-only">{t("drawer.close")}</span>
+                                                                <IoClose className="h-6 w-6" aria-hidden="true" />
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div className="relative mt-6 flex-1 px-4 sm:px-6">
+                                                    <div className="flex flex-col items-center">
+                                                        <div className="mb-2">
+                                                            <Avatar className="h-28 w-28">
+                                                                <AvatarImage
+                                                                    src={otherUser.image ?? "/user.png"}
+                                                                    alt={t("drawer.photo")}
+                                                                    className="object-cover"
+                                                                />
+                                                            </Avatar>
+                                                        </div>
+                                                        <div className="text-foreground">{title}</div>
+                                                        <div className="text-sm text-muted-foreground">{statusText}</div>
+                                                    </div>
+
+                                                    <div className="flex gap-10 my-8 justify-center">
+                                                        {!data.isGroup && (
+                                                            <Link
+                                                                href={`/users/${otherUser.id}`}
+                                                                className="flex flex-col gap-3 items-center hover:opacity-75"
+                                                            >
+                                                                <div className="w-10 h-10 bg-muted text-foreground rounded-full flex items-center justify-center">
+                                                                    <UserIcon size={20} />
+                                                                </div>
+                                                                <div className="text-sm font-light text-muted-foreground">
+                                                                    {t("drawer.profile")}
+                                                                </div>
+                                                            </Link>
+                                                        )}
                                                         <button
                                                             type="button"
-                                                            onClick={isClose}
-                                                            className="rounded-md bg-white text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2"
+                                                            onClick={() => setConfirm(true)}
+                                                            className="flex flex-col gap-3 items-center hover:opacity-75"
                                                         >
-                                                            <span className="sr-only">{t("drawer.close")}</span>
-                                                            <IoClose className="h-6 w-6" aria-hidden="true" />
+                                                            <div className="w-10 h-10 bg-muted text-foreground rounded-full flex items-center justify-center">
+                                                                <Eraser size={20} />
+                                                            </div>
+                                                            <div className="text-sm font-light text-muted-foreground">
+                                                                {t("drawer.clear")}
+                                                            </div>
                                                         </button>
                                                     </div>
+
+                                                    <div className="w-full pt-5">
+                                                        <dl className="space-y-8 px-4 sm:space-y-6 sm:px-6">
+                                                            {!data.isGroup && (
+                                                                <>
+                                                                    <div className="sm:grid sm:grid-cols-3 sm:gap-4">
+                                                                        <dt className="text-sm font-medium text-muted-foreground">
+                                                                            {t("drawer.status")}
+                                                                        </dt>
+                                                                        <dd className="mt-1 flex items-center gap-2 text-sm text-foreground sm:col-span-2">
+                                                                            <span
+                                                                                className={
+                                                                                    isActive
+                                                                                        ? "h-2 w-2 rounded-full bg-green-500"
+                                                                                        : "h-2 w-2 rounded-full bg-muted-foreground"
+                                                                                }
+                                                                                aria-hidden
+                                                                            />
+                                                                            {statusText}
+                                                                        </dd>
+                                                                    </div>
+
+                                                                    {otherUser.username && (
+                                                                        <div className="sm:grid sm:grid-cols-3 sm:gap-4">
+                                                                            <dt className="text-sm font-medium text-muted-foreground">
+                                                                                {t("drawer.username")}
+                                                                            </dt>
+                                                                            <dd className="mt-1 text-sm text-foreground sm:col-span-2">
+                                                                                @{otherUser.username}
+                                                                            </dd>
+                                                                        </div>
+                                                                    )}
+
+                                                                    {otherUser.role && (
+                                                                        <div className="sm:grid sm:grid-cols-3 sm:gap-4">
+                                                                            <dt className="text-sm font-medium text-muted-foreground">
+                                                                                {t("drawer.role")}
+                                                                            </dt>
+                                                                            <dd className="mt-1 text-sm text-foreground sm:col-span-2">
+                                                                                {otherUser.role}
+                                                                            </dd>
+                                                                        </div>
+                                                                    )}
+
+                                                                    {otherUser.bio && (
+                                                                        <div className="sm:grid sm:grid-cols-3 sm:gap-4">
+                                                                            <dt className="text-sm font-medium text-muted-foreground">
+                                                                                {t("drawer.about")}
+                                                                            </dt>
+                                                                            <dd className="mt-1 break-words text-sm text-foreground sm:col-span-2">
+                                                                                {otherUser.bio}
+                                                                            </dd>
+                                                                        </div>
+                                                                    )}
+
+                                                                    <div className="sm:grid sm:grid-cols-3 sm:gap-4">
+                                                                        <dt className="text-sm font-medium text-muted-foreground">
+                                                                            {t("drawer.email")}
+                                                                        </dt>
+                                                                        <dd className="mt-1 break-all text-sm text-foreground sm:col-span-2">
+                                                                            {otherUser.email}
+                                                                        </dd>
+                                                                    </div>
+
+                                                                    <div className="sm:grid sm:grid-cols-3 sm:gap-4">
+                                                                        <dt className="text-sm font-medium text-muted-foreground">
+                                                                            {t("drawer.joined")}
+                                                                        </dt>
+                                                                        <dd className="mt-1 text-sm text-foreground sm:col-span-2">
+                                                                            <time dateTime={joinedData}>{joinedData}</time>
+                                                                        </dd>
+                                                                    </div>
+                                                                </>
+                                                            )}
+                                                        </dl>
+                                                    </div>
                                                 </div>
                                             </div>
-                                            <div className="relative mt-6 flex-1 px-4 sm:px-6">
-                                                <div className="flex flex-col items-center">
-                                                    <div className="mb-2">
-                                                        <Avatar className="h-28 w-28">
-                                                            <AvatarImage src={otherUser.image ?? "/user.png"} alt={t("drawer.photo")} className="object-cover" />
-                                                        </Avatar>
-                                                    </div>
-                                                    <div>{title}</div>
-                                                    <div className="text-sm text-gray-500">
-                                                        {statusText}
-                                                    </div>
-                                                </div>
-                                                <div className="flex gap-10 my-8 justify-center">
-                                                    {!data.isGroup && (
-                                                        <Link href={`/users/${otherUser.id}`} className="flex flex-col gap-3 items-center hover:opacity-75">
-                                                            <div className="w-10 h-10 bg-neutral-100 rounded-full flex items-center justify-center">
-                                                                <UserIcon size={20} />
-                                                            </div>
-                                                            <div className="text-sm font-light text-neutral-600">{t("drawer.profile")}</div>
-                                                        </Link>
-                                                    )}
-                                                    <button type="button" onClick={() => setConfirm(true)} className="flex flex-col gap-3 items-center hover:opacity-75">
-                                                        <div className="w-10 h-10 bg-neutral-100 rounded-full flex items-center justify-center">
-                                                            <Eraser size={20} />
-                                                        </div>
-                                                        <div className="text-sm font-light text-neutral-600">{t("drawer.clear")}</div>
-                                                    </button>
-                                                </div>
-                                                <div className="w-full pt-5">
-                                                    <dl className="space-y-8 px-4 sm:space-y-6 sm:px-6">
-                                                        {!data.isGroup && (
-                                                            <>
-                                                                <div className="sm:grid sm:grid-cols-3 sm:gap-4">
-                                                                    <dt className="text-sm font-medium text-gray-500">
-                                                                        {t("drawer.status")}
-                                                                    </dt>
-                                                                    <dd className="mt-1 flex items-center gap-2 text-sm text-gray-900 sm:col-span-2">
-                                                                        <span className={isActive ? "h-2 w-2 rounded-full bg-green-500" : "h-2 w-2 rounded-full bg-gray-400"} aria-hidden />
-                                                                        {statusText}
-                                                                    </dd>
-                                                                </div>
-                                                                {otherUser.username && (
-                                                                    <div className="sm:grid sm:grid-cols-3 sm:gap-4">
-                                                                        <dt className="text-sm font-medium text-gray-500">
-                                                                            {t("drawer.username")}
-                                                                        </dt>
-                                                                        <dd className="mt-1 text-sm text-gray-900 sm:col-span-2">
-                                                                            @{otherUser.username}
-                                                                        </dd>
-                                                                    </div>
-                                                                )}
-                                                                {otherUser.role && (
-                                                                    <div className="sm:grid sm:grid-cols-3 sm:gap-4">
-                                                                        <dt className="text-sm font-medium text-gray-500">
-                                                                            {t("drawer.role")}
-                                                                        </dt>
-                                                                        <dd className="mt-1 text-sm text-gray-900 sm:col-span-2">
-                                                                            {otherUser.role}
-                                                                        </dd>
-                                                                    </div>
-                                                                )}
-                                                                {otherUser.bio && (
-                                                                    <div className="sm:grid sm:grid-cols-3 sm:gap-4">
-                                                                        <dt className="text-sm font-medium text-gray-500">
-                                                                            {t("drawer.about")}
-                                                                        </dt>
-                                                                        <dd className="mt-1 break-words text-sm text-gray-900 sm:col-span-2">
-                                                                            {otherUser.bio}
-                                                                        </dd>
-                                                                    </div>
-                                                                )}
-                                                                <div className="sm:grid sm:grid-cols-3 sm:gap-4">
-                                                                    <dt className="text-sm font-medium text-gray-500">
-                                                                        {t("drawer.email")}
-                                                                    </dt>
-                                                                    <dd className="mt-1 break-all text-sm text-gray-900 sm:col-span-2">
-                                                                        {otherUser.email}
-                                                                    </dd>
-                                                                </div>
-                                                                <div className="sm:grid sm:grid-cols-3 sm:gap-4">
-                                                                    <dt className="text-sm font-medium text-gray-500">
-                                                                        {t("drawer.joined")}
-                                                                    </dt>
-                                                                    <dd className="mt-1 text-sm text-gray-900 sm:col-span-2">
-                                                                        <time dateTime={joinedData}>
-                                                                            {joinedData}
-                                                                        </time>
-                                                                    </dd>
-                                                                </div>
-                                                            </>
-                                                        )}
-                                                    </dl>
-                                                </div>
-                                            </div>
-                                        </div>
                                         )}
                                     </Dialog.Panel>
                                 </Transition.Child>
