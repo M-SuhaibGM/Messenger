@@ -94,7 +94,8 @@ const GoogleSignIn = ({ text = "continue_with" }: { text?: "signin_with" | "sign
                     </div>
                 )}
                 {scriptLoadedSuccessfully && (
-                    <div>
+                    // color-scheme: light keeps Google's iframe transparent in dark mode (otherwise the browser paints a white box behind it).
+                    <div className="[color-scheme:light]">
                         <GoogleLogin onSuccess={onSuccess} onError={() => toast.error(t("google.failed"))} text={text} shape="pill" width={String(width)} />
                     </div>
                 )}
