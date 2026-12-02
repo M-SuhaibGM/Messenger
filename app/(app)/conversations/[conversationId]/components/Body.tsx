@@ -1,5 +1,6 @@
 "use client"
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import toast from "react-hot-toast";
 import { ChevronDown } from "lucide-react";
 import useConversation from "@/hooks/useConversation";
@@ -11,6 +12,8 @@ import { conversationsApi, getErrorMessage } from "@/lib/api";
 import { getSocket, markSeen } from "@/lib/socket";
 import { FullMessageType, User } from "@/types/index"
 import MessageBox from "./MessageBox";
+
+const EmojiPickerDialog = dynamic(() => import("./EmojiPickerDialog"), { ssr: false });
 
 const EMPTY: FullMessageType[] = [];
 
@@ -33,6 +36,13 @@ const Body = ({ users, initialMessages, initialHasMore }: Props) => {
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [flashId, setFlashId] = useState<string | null>(null);
+  // One emoji picker for the whole chat. It is downloaded and mounted on first use, then kept so it can animate closed.
+  const [picker, setPicker] = useState<{ selected?: string; onPick: (emoji: string) => void } | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const openPicker = (selected: string | undefined, onPick: (emoji: string) => void) => {
+    setPicker({ selected, onPick });
+    setPickerOpen(true);
+  };
   const bottomRef = useRef<HTMLDivElement>(null);
   const skipScrollRef = useRef(false);
   const { conversationId } = useConversation();
@@ -231,10 +241,18 @@ const Body = ({ users, initialMessages, initialHasMore }: Props) => {
         </div>
       )}
       {allMessages.map((message, i) => (
-        <MessageBox isLast={i === allMessages.length - 1} key={message.id} data={message} users={users} flash={flashId === message.id} onJump={jumpTo} />
+        <MessageBox isLast={i === allMessages.length - 1} key={message.id} data={message} users={users} flash={flashId === message.id} onJump={jumpTo} onOpenPicker={openPicker} />
       ))}
       <div ref={bottomRef} className="p-4" />
     </div>
+    {picker && (
+      <EmojiPickerDialog
+        open={pickerOpen}
+        onOpenChange={setPickerOpen}
+        selected={picker.selected}
+        onPick={(emoji) => { setPickerOpen(false); picker.onPick(emoji); }}
+      />
+    )}
     {!atBottom && (
       <button
         onClick={() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' })}

@@ -29,7 +29,6 @@ import MediaBubble from "./MediaBubble";
 import FileBubble from "./FileBubble";
 import VoiceBubble from "./VoiceBubble";
 import MediaViewer from "./MediaViewer";
-import EmojiPickerDialog from "./EmojiPickerDialog";
 import useT from "@/hooks/useT";
 import useComposer from "@/hooks/useComposer";
 import { useAuth } from "@/context/AuthContext";
@@ -43,7 +42,12 @@ interface Props {
     flash?: boolean;
     /** Scroll to (and highlight) another message of this chat. */
     onJump: (messageId: string) => void;
+    /** Open the chat's shared emoji picker for this message. `onPick` runs with the chosen emoji. */
+    onOpenPicker: (selected: string | undefined, onPick: (emoji: string) => void) => void;
 }
+
+/** Start downloading the picker's code before the user needs it. */
+const preloadPicker = () => void import("./EmojiPickerDialog");
 
 const LONG_PRESS_MS = 450
 const SWIPE_TRIGGER = 56
@@ -52,14 +56,13 @@ const SWIPE_MAX = 72
 const hoverButton =
     "flex h-7 w-7 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600"
 
-const MessageBox = ({ isLast, data, users, flash, onJump }: Props) => {
+const MessageBox = ({ isLast, data, users, flash, onJump, onOpenPicker }: Props) => {
     const { user } = useAuth();
     const t = useT();
     const setTarget = useComposer((s) => s.setTarget);
 
     const [menuOpen, setMenuOpen] = useState(false);
     const [emojiOpen, setEmojiOpen] = useState(false);
-    const [pickerOpen, setPickerOpen] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [viewerOpen, setViewerOpen] = useState(false);
     const [dx, setDx] = useState(0);
@@ -126,11 +129,7 @@ const MessageBox = ({ isLast, data, users, flash, onJump }: Props) => {
     const openPicker = () => {
         setMenuOpen(false);
         setEmojiOpen(false);
-        setTimeout(() => setPickerOpen(true), 0);
-    };
-    const pick = (emoji: string) => {
-        setPickerOpen(false);
-        react(emoji);
+        setTimeout(() => onOpenPicker(myReaction, react), 0);
     };
     const copy = () => {
         if (!data.body) return;
@@ -199,6 +198,8 @@ const MessageBox = ({ isLast, data, users, flash, onJump }: Props) => {
             <button
                 type="button"
                 onClick={openPicker}
+                onPointerEnter={preloadPicker}
+                onPointerDown={preloadPicker}
                 aria-label={t('chat.moreReactions')}
                 title={t('chat.moreReactions')}
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-600 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -216,7 +217,7 @@ const MessageBox = ({ isLast, data, users, flash, onJump }: Props) => {
             </button>
             <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
                 <PopoverTrigger asChild>
-                    <button type="button" aria-label={t('chat.addReaction')} title={t('chat.react')} className={hoverButton}>
+                    <button type="button" aria-label={t('chat.addReaction')} title={t('chat.react')} onPointerEnter={preloadPicker} onPointerDown={preloadPicker} className={hoverButton}>
                         <SmilePlus className="h-4 w-4" />
                     </button>
                 </PopoverTrigger>
@@ -409,8 +410,6 @@ const MessageBox = ({ isLast, data, users, flash, onJump }: Props) => {
             {data.image && mediaKind && mediaKind !== 'file' && mediaKind !== 'audio' && viewerOpen && (
                 <MediaViewer url={data.image} kind={mediaKind} open={viewerOpen} onClose={() => setViewerOpen(false)} />
             )}
-
-            {canAct && <EmojiPickerDialog open={pickerOpen} onOpenChange={setPickerOpen} selected={myReaction} onPick={pick} />}
 
             <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
                 <AlertDialogContent>

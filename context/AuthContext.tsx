@@ -1,6 +1,5 @@
 "use client"
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react"
-import { GoogleOAuthProvider } from "@react-oauth/google"
 import toast from "react-hot-toast"
 import { AUTH_LOGOUT_EVENT, authApi, refreshSession } from "@/lib/api"
 import { tokenStore } from "@/lib/tokenStore"
@@ -29,9 +28,7 @@ export const useAuth = () => {
     return ctx
 }
 
-const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? ""
-
-const Provider = ({ children }: { children: ReactNode }) => {
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [user, setUser] = useState<User | null>(null)
     const [status, setStatus] = useState<Status>("loading")
 
@@ -108,9 +105,3 @@ const Provider = ({ children }: { children: ReactNode }) => {
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
-
-export const AuthProvider = ({ children }: { children: ReactNode }) => (
-    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-        <Provider>{children}</Provider>
-    </GoogleOAuthProvider>
-)

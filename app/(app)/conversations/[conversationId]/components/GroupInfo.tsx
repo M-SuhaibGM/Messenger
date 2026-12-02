@@ -1,5 +1,6 @@
 "use client"
 import { useEffect, useMemo, useRef, useState } from "react"
+import dynamic from "next/dynamic"
 import toast from "react-hot-toast"
 import { Camera, Check, Eraser, Loader2, LogOut, Pencil, Search, Share2, UserPlus, Users, X } from "lucide-react"
 import { Avatar, AvatarImage } from "@/components/ui/avatar"
@@ -11,7 +12,9 @@ import { conversationsApi, getErrorMessage, uploadApi } from "@/lib/api"
 import { formatDate } from "@/lib/dates"
 import { isGroupAdmin, MAX_GROUP_DESCRIPTION, MAX_GROUP_NAME } from "@/lib/groups"
 import type { Conversation, User } from "@/types/index"
-import AddMembers from "./AddMembers"
+
+const AddMembers = dynamic(() => import("./AddMembers"), { ssr: false, loading: () => <div className="h-full bg-white shadow-xl" /> })
+const preloadAddMembers = () => void import("./AddMembers")
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024 // same limit as profile photos
 
@@ -266,7 +269,7 @@ const GroupInfo = ({ data, isClose, onClear }: Props) => {
                 <ul className="mt-2">
                     {admin && !memberSearch && (
                         <li>
-                            <button type="button" onClick={() => setAdding(true)} className="flex w-full items-center gap-4 rounded-lg py-2 text-start hover:bg-gray-100">
+                            <button type="button" onClick={() => setAdding(true)} onPointerEnter={preloadAddMembers} onPointerDown={preloadAddMembers} className="flex w-full items-center gap-4 rounded-lg py-2 text-start hover:bg-gray-100">
                                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-green-600 text-white"><UserPlus size={22} /></span>
                                 <span className="text-sm font-medium text-gray-900">{t("group.addMember")}</span>
                             </button>

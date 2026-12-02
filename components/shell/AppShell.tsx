@@ -24,15 +24,15 @@ import SidePanel from "./SidePanel"
 const Shell = ({ children }: { children: ReactNode }) => {
     const pathname = usePathname()
 
-    // Conversations load in parallel with the invite list (ContactsProvider).
-    const { contacts, loading: contactsLoading } = useContacts()
+    // The invite list (ContactsProvider) loads in the background; only the conversation list gates the first render.
+    const { contacts } = useContacts()
     const { data: conversations, error: conversationsError, loading: conversationsLoading } = useFetch(conversationsApi.list)
 
     useEffect(() => {
         if (conversationsError) toast.error(getErrorMessage(conversationsError, t("conv.couldNotLoad")))
     }, [conversationsError])
 
-    if (conversationsLoading || contactsLoading) return <LoadingModel />
+    if (conversationsLoading) return <LoadingModel />
 
     const kind = pathname.startsWith("/groups") ? "groups" : pathname.startsWith("/users") ? "users" : pathname.startsWith("/invite") ? "invite" : pathname.startsWith("/profile") ? "profile" : pathname.startsWith("/settings") ? "settings" : "conversations"
     // On phones the list is its own screen; everywhere else the page content takes over.

@@ -54,6 +54,9 @@ export const thumbUrl = (url: string, kind: MediaKind) => {
     return transform(url, 'c_limit,w_512,h_512,q_auto,f_webp')
 }
 
+/** Small face-cropped avatar at `px` CSS pixels (requested at 2x for sharp retina screens). Non-Cloudinary URLs (e.g. Google) are unchanged. */
+export const avatarUrl = (url: string, px: number) => transform(url, `c_fill,g_face,w_${px * 2},h_${px * 2},q_auto,f_auto`)
+
 /** Large version for the viewer. Videos play the original file (`.mov` is delivered as MP4 so every browser can play it). */
 export const viewUrl = (url: string, kind: MediaKind) => {
     if (kind === 'video') return url.replace(/\.mov$/i, '.mp4')

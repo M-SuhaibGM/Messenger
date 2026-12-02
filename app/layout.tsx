@@ -50,6 +50,9 @@ const jsonLd = {
   offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
 };
 
+const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000").replace(/\/$/, "");
+const CLOUDINARY = "https://res.cloudinary.com";
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -59,6 +62,11 @@ export default function RootLayout({
     // suppressHydrationWarning: the pre-paint script below sets class/lang/dir from the saved preferences.
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* API calls and the socket are anonymous CORS requests (crossOrigin); images are plain <img> (no crossOrigin). */}
+        <link rel="preconnect" href={API_URL} crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href={API_URL} />
+        <link rel="preconnect" href={CLOUDINARY} />
+        <link rel="dns-prefetch" href={CLOUDINARY} />
         <script dangerouslySetInnerHTML={{ __html: PRE_PAINT_SCRIPT }} />
       </head>
       <body >

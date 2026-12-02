@@ -386,6 +386,7 @@ const en = {
   "auth.hasAccount": "Already have an account?",
   "auth.loginLink": "Log in",
   "auth.goToChat": "Go to chat",
+  "auth.signingIn": "Signing you in…",
   "auth.signedInSub": "You are signed in. Pick up where you left off.",
   "auth.loggedIn": "Logged in",
   "auth.invalid": "Invalid email or password",

@@ -1,12 +1,16 @@
 "use client"
-import { ReactNode, useTransition } from "react"
+import { ReactNode, useEffect, useRef, useState, useTransition } from "react"
 import { usePathname, useRouter } from "next/navigation"
+import { GoogleOAuthProvider } from "@react-oauth/google"
+import { Loader2 } from "lucide-react"
 import { useAuth } from "@/context/AuthContext"
-import { Skeleton } from "@/components/ui/skeleton"
 import PrimaryButton from "@/components/ui/PrimaryButton"
 import { AuthHero, Logo } from "@/components/ui/AuthLayout"
 import AuthTitle from "@/components/ui/AuthTitle"
+import { tokenStore } from "@/lib/tokenStore"
 import useT from "@/hooks/useT"
+
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? ""
 
 /**
  * Persistent shell for /  (log in) and /register (sign up). Because this layout stays mounted while
@@ -21,9 +25,22 @@ export default function AuthShell({ children }: { children: ReactNode }) {
   const isRegister = usePathname() === "/register"
   const t = useT()
 
+  // The form is always server-rendered. Only when the page opens with a saved session do we swap it for
+  // "Signing you in…" (decided after mount so it matches the server HTML) until the refresh resolves.
+  const [restoring, setRestoring] = useState(false)
+  const startedLoading = useRef(status === "loading")
+  useEffect(() => {
+    if (startedLoading.current && tokenStore.getRefresh()) setRestoring(true)
+  }, [])
+  useEffect(() => {
+    if (status === "unauthenticated") setRestoring(false)
+    else if (status === "authenticated" && restoring) router.replace("/users")
+  }, [status, restoring, router])
+
   const slide = "transition-transform duration-500 ease-in-out motion-reduce:transition-none"
 
   return (
+    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
     <main className="min-h-screen overflow-x-hidden bg-white">
       <div className="mx-auto grid min-h-screen max-w-6xl items-center gap-10 px-6 py-10 lg:grid-cols-2">
         {/* The sliding section fills its whole grid column so a 100% shift lands exactly in the other column. */}
@@ -38,12 +55,10 @@ export default function AuthShell({ children }: { children: ReactNode }) {
               {t(signedIn ? "auth.signedInSub" : isRegister ? "auth.register.sub" : "auth.login.sub")}
             </p>
             <div className="mt-8">
-              {status === "loading" ? (
-                <div role="status" aria-busy="true" className="flex flex-col gap-4">
-                  <span className="sr-only">{t("common.loading")}</span>
-                  <Skeleton className="h-12 w-full rounded-xl" />
-                  <Skeleton className="h-12 w-full rounded-xl" />
-                  <Skeleton className="h-12 w-40 rounded-full" />
+              {restoring ? (
+                <div role="status" className="flex items-center gap-3 text-gray-600">
+                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+                  {t("auth.signingIn")}
                 </div>
               ) : signedIn ? (
                 <PrimaryButton type="button" loading={opening} onClick={() => startTransition(() => router.push("/users"))} className="!w-auto px-10">
@@ -59,5 +74,6 @@ export default function AuthShell({ children }: { children: ReactNode }) {
         </section>
       </div>
     </main>
+    </GoogleOAuthProvider>
   )
 }

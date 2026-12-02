@@ -388,6 +388,7 @@ const ur: Record<Key, string> = {
   "auth.hasAccount": "پہلے سے اکاؤنٹ ہے؟",
   "auth.loginLink": "لاگ اِن کریں",
   "auth.goToChat": "چیٹ پر جائیں",
+  "auth.signingIn": "آپ کو لاگ اِن کیا جا رہا ہے…",
   "auth.signedInSub": "آپ لاگ اِن ہیں۔ جہاں چھوڑا تھا وہیں سے شروع کریں۔",
   "auth.loggedIn": "لاگ اِن ہو گئے",
   "auth.invalid": "ای میل یا پاس ورڈ غلط ہے",

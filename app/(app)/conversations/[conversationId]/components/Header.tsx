@@ -3,14 +3,16 @@ import Avataar from "@/components/ui/Avataar";
 import useOtherUser from "@/hooks/useOtherUser";
 import { Conversation, User } from "@/types/index"
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { HiChevronLeft } from "react-icons/hi";
 import { HiEllipsisHorizontal } from "react-icons/hi2";
-import ProfileDrawer from "./ProfileDwawer";
 import ProfilePopup from "./ProfilePopup";
 import AvatarGroup from "../../component/AvatarGroup";
 import useActiveList from "@/hooks/useActiveList";
 import useT from "@/hooks/useT";
+
+const ProfileDrawer = dynamic(() => import("./ProfileDwawer"), { ssr: false });
 
 interface HeaderProps {
     conversation: Conversation & {
@@ -21,6 +23,7 @@ interface HeaderProps {
 const Header = ({ conversation, user: CurrentUser }: HeaderProps) => {
     const t = useT()
     const [openDrower, setopenDrower] = useState(false)
+    const [drawerMounted, setDrawerMounted] = useState(false) // the drawer code is only downloaded once it is first opened
     const [openPopup, setOpenPopup] = useState(false)
     const otherUser = useOtherUser(conversation)
     const { members } = useActiveList()
@@ -32,14 +35,21 @@ const Header = ({ conversation, user: CurrentUser }: HeaderProps) => {
         return isActive ? t('chat.active') : t('chat.offline');
     }, [isActive, conversation, t])
 
+    const preloadDrawer = () => {
+        void import("./ProfileDwawer")
+        if (conversation.isGroup) void import("./GroupInfo")
+    }
+
 
     return (
         <>
-            <ProfileDrawer
-                data={conversation}
-                isOpen={openDrower}
-                isClose={() => setopenDrower(false)}
-            />
+            {drawerMounted && (
+                <ProfileDrawer
+                    data={conversation}
+                    isOpen={openDrower}
+                    isClose={() => setopenDrower(false)}
+                />
+            )}
             <ProfilePopup
                 data={conversation}
                 otherUser={otherUser}
@@ -71,7 +81,7 @@ const Header = ({ conversation, user: CurrentUser }: HeaderProps) => {
                         </div>
                     </button>
                 </div>
-                <button type="button" onClick={() => setopenDrower(true)} aria-label={t('chat.viewDetails')} title={t('chat.viewDetails')} className="rounded-full text-sky-600 transition hover:text-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600">
+                <button type="button" onClick={() => { setDrawerMounted(true); setopenDrower(true) }} onPointerEnter={preloadDrawer} onPointerDown={preloadDrawer} aria-label={t('chat.viewDetails')} title={t('chat.viewDetails')} className="rounded-full text-sky-600 transition hover:text-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600">
                     <HiEllipsisHorizontal size={32} />
                 </button>
             </div>
