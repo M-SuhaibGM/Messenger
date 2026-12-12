@@ -33,8 +33,8 @@ const ConversationView = ({ conversationId }: { conversationId: string }) => {
 
     return (
         <div className="h-full flex flex-col">
-            <Header conversation={conversation} user={user} />
-            <Body users={conversation.users} initialMessages={page.messages} initialHasMore={page.hasMore} />
+            <Header conversation={conversation} />
+            <Body conversation={conversation} initialMessages={page.messages} initialHasMore={page.hasMore} />
             <Form />
         </div>
     )

@@ -18,9 +18,8 @@ interface HeaderProps {
     conversation: Conversation & {
         users: User[];
     }
-    user: User
 }
-const Header = ({ conversation, user: CurrentUser }: HeaderProps) => {
+const Header = ({ conversation }: HeaderProps) => {
     const t = useT()
     const [openDrower, setopenDrower] = useState(false)
     const [drawerMounted, setDrawerMounted] = useState(false) // the drawer code is only downloaded once it is first opened
@@ -85,24 +84,6 @@ const Header = ({ conversation, user: CurrentUser }: HeaderProps) => {
                     <HiEllipsisHorizontal size={32} />
                 </button>
             </div>
-            {conversation.isGroup && (
-                <>
-                    <div className="text-xs font-light my-2  text-neutral-500 flex justify-center items-center ">
-                        <p className="bg-gray-100 rounded-md py-2 px-2">{t('chat.createdGroup', { name: conversation.Creater === CurrentUser.name ? t('chat.youSubject') : (conversation.Creater ?? '') })}</p>
-                    </div>
-                    <div >
-                        {conversation.users.map((user) => (
-                            conversation.Creater !== user.name && (
-                                <div key={user.id} className="text-xs font-light my-2  text-neutral-500 flex justify-center items-center ">
-                                    <p className="bg-gray-100 rounded-md py-2 px-2">
-                                        {t('chat.addedMember', { creator: conversation.Creater ?? '', name: user.name == CurrentUser.name ? t('chat.youObject') : (user.name ?? '') })}
-                                    </p>
-                                </div>
-                            )
-                        ))}
-                    </div>
-                </>
-            )}
         </>
     )
 }

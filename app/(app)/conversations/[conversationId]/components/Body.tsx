@@ -10,7 +10,7 @@ import useJump from "@/hooks/useJump";
 import { useAuth } from "@/context/AuthContext";
 import { conversationsApi, getErrorMessage } from "@/lib/api";
 import { getSocket, markSeen } from "@/lib/socket";
-import { FullMessageType, User } from "@/types/index"
+import { Conversation, FullMessageType, User } from "@/types/index"
 import MessageBox from "./MessageBox";
 
 const EmojiPickerDialog = dynamic(() => import("./EmojiPickerDialog"), { ssr: false });
@@ -25,12 +25,13 @@ const mergeById = (a: FullMessageType[], b: FullMessageType[]) => {
 };
 
 interface Props {
-  /** Members of this chat: names for the "seen by" line and reply previews are looked up here. */
-  users: User[];
+  conversation: Conversation & {
+    users: User[];
+  };
   initialMessages: FullMessageType[];
   initialHasMore: boolean;
 }
-const Body = ({ users, initialMessages, initialHasMore }: Props) => {
+const Body = ({ conversation, initialMessages, initialHasMore }: Props) => {
   const t = useT();
   const [messages, setmessages] = useState(initialMessages);
   const [hasMore, setHasMore] = useState(initialHasMore);
@@ -240,8 +241,26 @@ const Body = ({ users, initialMessages, initialHasMore }: Props) => {
           </button>
         </div>
       )}
+      {!hasMore && conversation.isGroup && (
+        <div className="pt-2">
+          <div className="text-xs font-light my-2 text-neutral-500 flex justify-center items-center">
+            <p className="bg-gray-100 rounded-md py-2 px-2">
+              {t('chat.createdGroup', { name: conversation.Creater === user?.name ? t('chat.youSubject') : (conversation.Creater ?? '') })}
+            </p>
+          </div>
+          {conversation.users.map((member) => (
+            conversation.Creater !== member.name && (
+              <div key={member.id} className="text-xs font-light my-2 text-neutral-500 flex justify-center items-center">
+                <p className="bg-gray-100 rounded-md py-2 px-2">
+                  {t('chat.addedMember', { creator: conversation.Creater ?? '', name: member.name == user?.name ? t('chat.youObject') : (member.name ?? '') })}
+                </p>
+              </div>
+            )
+          ))}
+        </div>
+      )}
       {allMessages.map((message, i) => (
-        <MessageBox isLast={i === allMessages.length - 1} key={message.id} data={message} users={users} flash={flashId === message.id} onJump={jumpTo} onOpenPicker={openPicker} />
+        <MessageBox isLast={i === allMessages.length - 1} key={message.id} data={message} users={conversation.users} flash={flashId === message.id} onJump={jumpTo} onOpenPicker={openPicker} />
       ))}
       <div ref={bottomRef} className="p-4" />
     </div>
