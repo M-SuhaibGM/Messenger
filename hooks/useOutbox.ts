@@ -10,6 +10,8 @@ export interface OutgoingMeta {
     kind: 'text' | MediaKind
     /** Kept so a failed message can be retried. */
     file?: File
+    /** Optional Cloudinary video transformation (crop / mute) preserved across retries. */
+    transformation?: string
     error?: string
     /** The server rejected the content itself, so sending it again cannot work. */
     noRetry?: boolean

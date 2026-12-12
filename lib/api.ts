@@ -171,7 +171,10 @@ const cachedSign = (kind: UploadKind) => {
     return hit && Date.now() - hit.at < SIGN_TTL ? hit.sign : undefined
 }
 
-const fetchSign = (kind: UploadKind) => {
+const fetchSign = (kind: UploadKind, transformation?: string) => {
+    if (transformation) {
+        return http.get<UploadSign>('/upload/sign', { params: { kind, transformation } }).then((res) => res.data)
+    }
     const sign = http.get<UploadSign>('/upload/sign', { params: { kind } }).then((res) => res.data)
     signs[kind] = { at: Date.now(), sign }
     sign.catch(() => { if (signs[kind]?.sign === sign) delete signs[kind] })
@@ -227,10 +230,10 @@ export const uploadApi = {
      * (the file never passes through our server). Reports progress (0-100). Pass an AbortSignal to cancel.
      * The signature is reused for 10 minutes; if Cloudinary rejects a reused one, a fresh one is fetched and the upload retried once.
      */
-    direct: async (file: File, kind: UploadKind, opts: { onProgress?: (percent: number) => void; signal?: AbortSignal } = {}) => {
-        const cached = cachedSign(kind)
+    direct: async (file: File, kind: UploadKind, opts: { onProgress?: (percent: number) => void; signal?: AbortSignal; transformation?: string } = {}) => {
+        const cached = opts.transformation ? undefined : cachedSign(kind)
         try {
-            return await postToCloudinary(await (cached ?? fetchSign(kind)), file, kind, opts)
+            return await postToCloudinary(await (cached ?? fetchSign(kind, opts.transformation)), file, kind, opts)
         } catch (error) {
             const status = (error as { status?: number }).status
             if (!cached || !status || status < 400 || status >= 500) throw error

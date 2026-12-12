@@ -92,10 +92,11 @@ const Form = () => {
         setPicked(file)
     }
 
-    const confirmSend = () => {
+    const confirmSend = (fileToSend: File, transformation?: string) => {
         if (!picked || !pickedKind || !user) return
+        if (fileToSend !== picked || transformation) cancelUpload(picked)
         const reply = target?.mode === 'reply' ? target.message : undefined
-        sendMedia(conversationId, user, picked, pickedKind, reply)
+        sendMedia(conversationId, user, fileToSend, pickedKind, reply, transformation)
         if (reply) setTarget(conversationId, undefined)
         setPicked(null)
     }
